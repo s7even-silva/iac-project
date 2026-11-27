@@ -33,6 +33,19 @@ CASES = {
 }
 
 
+# Grilla candidata de energías por nucleón (MeV/n) de cada partícula, para
+# P3, P4 y P6 (plan_piloto.md); P4 la valida. Protones: dos puntos bajo el
+# corte del casco (~65 MeV), 12 entre 65 y 300 MeV (donde actúa el escudo y
+# pesa el SEP) y 7 hasta 100 GeV (GCR). Helio: una grilla gruesa con la misma
+# forma. Para agregar puntos, ponerlos al final de la lista: el orden fija
+# las semillas de los pilotos; los cálculos usan la grilla ordenada.
+GRID = {
+    "proton": [30, 50, 65, 74.7, 85.8, 98.6, 113, 130, 150, 172, 197, 227, 261, 300,
+               500, 1000, 2000, 5000, 10000, 30000, 100000],
+    "alpha": [30, 65, 80, 100, 150, 300, 1000, 3000, 10000, 100000],
+}
+
+
 def spectrum(case, phase):
     """(partícula, energías por nucleón, flujo o fluencia diferencial, modelo) del caso."""
     particle, filename, model = CASES[(case, phase)]

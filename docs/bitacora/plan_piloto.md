@@ -1185,8 +1185,10 @@ depósito por corrida, la cobertura queda en 0.16–0.50.
 
 ### P3 — Costo y convergencia por punto de energía
 
-- **Diseño:** en x=0, con la configuración de P1, la grilla candidata de
-  energías, checkpoints M = 2500, 5000, 10000 y 20000.
+- **Diseño (v1, reemplazado el 2026-11-26):** en x=0, con la configuración
+  de P1, la grilla candidata de energías, checkpoints M = 2500, 5000, 10000
+  y 20000. Con la esfera de 14–18 m solo ~10⁻³ de los primarios dejan dosis,
+  así que esos M no alcanzan para D4; ver el diseño de abajo.
 - **Métricas por punto:** costo por evento c_b; SE·√M estable entre
   checkpoints; diagnósticos de colas pesadas (D4).
 - **Resultado esperado:** c_b crece fuerte con la energía (en el barrido
@@ -1199,6 +1201,38 @@ depósito por corrida, la cobertura queda en 0.16–0.50.
   colas de x=0 con campo no garantizan los del resto del barrido.
 - **Bloquea:** la asignación de eventos del barrido. No se reduce M en
   ningún punto sin este resultado.
+
+#### Diseño de P3 (2026-11-26, fijado antes de correr)
+
+`tests/p3_costo/p3_costo.py` (README en esa carpeta).
+- **Puntos:** la grilla candidata de `scripts/especies.py` (`GRID`): 21 de
+  protones (2 bajo el corte del casco, 12 entre 65 y 300 MeV y 7 hasta
+  100 GeV) y 10 de helio, por nucleón. Es candidata: la valida P4.
+- **Magnitud:** la dosis equivalente efectiva E con Q(L) del fantoma AM
+  (categoría `E`, filas `_Q`), el resultado principal de D2.
+- **Pasos, por punto:**
+  1. sonda de 2·10⁵ primarios, escudo en x = 0: fracción f de eventos con
+     depósito en E, y checkpoints M0·2^k (k = 0..4), M0 = ⌈200/f⌉;
+  2. exploración de 16·M0, escudo en x = 0: M_min es el primer checkpoint
+     donde E pasa D4; σ = SE·√M en la corrida entera. Si ninguno pasa, una
+     segunda exploración de 64·M0 con otra semilla; si tampoco, el punto
+     queda «sin converger» y lo decide el equipo;
+  3. confirmación: corridas independientes de M_min en escudo x = 0,
+     escudo x = 4 m y control x = 0 (mapa con `fieldScale 0`). E tiene que
+     pasar D4 en cada una; la que no pasa se repite con el doble y otra
+     semilla, hasta 3 rondas (cada ronda es de tamaño fijo, regla 3).
+- **Criterio:** P3 aprueba si todos los puntos quedan confirmados en las
+  tres configuraciones. El M_min de un punto para la asignación es el mayor
+  de las tres. Un punto sin depósitos en la sonda queda «sin depósito»:
+  cero depósitos no prueba dosis cero, y lo acota P4 con las colas.
+- **Salida:** `p3_resumen.json` con f, c, σ, M_min y la media y σ de cada
+  configuración, que usan P4 y P6 para dimensionarse.
+- **Supuestos declarados:** solo AM (AF se supone parecido); las corridas
+  de exploración y confirmación quedan para el barrido si la configuración
+  no cambia (regla 4).
+- **Costo:** la sonda lo da por punto. Prueba en la laptop (protón de
+  150 MeV, R = 16 m): f = 4.6·10⁻⁴ y una exploración de ~0.4 h en una PC de
+  24 hilos.
 
 ### P4 — Validación de la grilla de energías por caso
 
@@ -1232,6 +1266,38 @@ depósito por corrida, la cobertura queda en 0.16–0.50.
   casos con su IC. Es posible que algún caso necesite más puntos que otros.
 - **Bloquea:** la grilla del barrido.
 
+#### Diseño de P4 (2026-11-26, fijado antes de correr)
+
+`tests/p4_grilla/p4_grilla.py` (README en esa carpeta).
+- **Comparaciones:** los 6 casos × tres configuraciones (escudo en x = 0 y
+  x = 4 m, control en x = 0, las de P3), con E con Q(L) del fantoma AM.
+- **Curva:** D_curva = Σ_j w_j R_j, con las funciones base en ln E sobre la
+  grilla de la partícula recortada al espectro del caso
+  (`posproceso.hat_weights`), y R_j de todas las corridas de P3 en ese
+  punto y configuración más las corridas extra de P4.
+- **Referencia:** muestreo estratificado del espectro del caso
+  (`/gun/energyRangeMeV`, R8) en estratos fijos dentro de la grilla
+  (protones: bordes en 65, 100, 200, 500, 2000 y 10000 MeV; helio: 65, 100,
+  300, 1000 y 10000 MeV/n), D_ref = Σ_k W_k R̄_k.
+- **Métrica:** ε = (D_curva − D_ref)/D0, con D0 la referencia del control
+  en x = 0 del caso (la escala de B, como en P1). Las dos estimaciones son
+  independientes.
+- **Criterio:** IC95 de ε dentro de ±B en las 18 comparaciones; si una
+  corrida no pasa D4 en E, esa comparación no concluye. B_SECONDARY se
+  reporta y no decide. También tiene que cumplirse que la cota de las colas
+  fuera de la grilla (W_abajo·R_1 + W_arriba·2·R_J, sobre D0) quede bajo
+  B/4; si no, hay que ampliar la grilla.
+- **Primarios:** SE(D_curva) y SE(D_ref) ≤ B/(4√2) de D0 cada uno, así que
+  SE(ε) ≤ B/4 (96% de aprobar si la grilla es exacta), por 1.25, con la
+  asignación de `plan_barrido.md`, sección 6 (σ y c de P3; en un estrato,
+  los peores de sus puntos) y nunca bajo el M_min de P3. El comando `plan`
+  da el costo antes de correr; si es demasiado, el equipo puede elegir
+  SE(ε) ≤ B/3 (70% de aprobar), pero antes de correr.
+- **Refinamiento:** si una comparación falla, se agregan puntos (al final de
+  `especies.GRID`) cerca de los que más cambian D_curva al quitarlos (el
+  indicador que da `analyze`), y la grilla nueva se confirma con una
+  referencia nueva, con otras semillas.
+
 ### P5 — Validación de la reducción de varianza
 
 - **Diseño:** en los puntos donde se proponga sesgar la fuente, comparar
@@ -1256,6 +1322,30 @@ Equivale a la Fase 10.
 - **Resultado esperado:** saber si los M de P3 alcanzan para η y si CRN
   reduce la varianza.
 - **Bloquea:** los M finales del barrido.
+
+#### Diseño de P6 (2026-11-26, fijado antes de correr)
+
+`tests/p6_eta/p6_eta.py` (README en esa carpeta).
+- **Casos:** GCR_He mínimo (η chico, colas pesadas con Q(L)) y SEP_p máximo
+  (η grande, con la dosis cerca del corte del casco), en x = 0, con los dos
+  sexos: E = (E_AM + E_AF)/2.
+- **Grilla:** la final de P4 (mientras tanto, la candidata), recortada al
+  espectro del caso.
+- **Primarios por punto:** la asignación de `plan_barrido.md`, sección 6,
+  para un caso: M_j ∝ w_j·s_j/√c_j con s_j² = σ1_j² + r²·σ0_j² (σ y c de
+  P3; r = D1/D0), escalada para que el IC95 de η tenga semiancho δ_η/2 con
+  los dos sexos sin contar la covarianza de CRN (conservador), por 1.25 y
+  nunca bajo el M_min de P3. Los puntos «sin depósito» de P3 entran con
+  R = 0.
+- **Corridas:** por caso, sexo y punto, escudo y control con la misma
+  semilla (CRN) y otro control con otra semilla; se pueden partir entre PCs
+  con la misma semilla por parte en escudo y control CRN.
+- **Criterio:** con CRN, el IC de Fieller de η acotado y con semiancho
+  ≤ δ_η/2 en los dos casos, y todas las corridas pasan D4 en E. Se reportan
+  el η sin CRN, la correlación escudo-control y cuánto reduce la varianza
+  la CRN (se espera mucho más en GCR, donde D1 ≈ D0).
+- **Si falla:** la asignación del barrido se reescala con las σ medidas, y
+  se confirma con corridas nuevas de tamaño fijo, no extendiendo estas.
 
 ### P7 — Simulación en dos etapas (propuesta, 2026-10-31)
 

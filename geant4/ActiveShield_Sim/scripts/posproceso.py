@@ -76,6 +76,28 @@ def passes_d4(row):
             and float(row["vov"]) < dp.MAX_VOV and s1 > 0 and float(row["max_J"])/s1 <= dp.MAX_EVENT_FRACTION)
 
 
+def merge_rows(rows):
+    """Una fila de EventStats.tsv de varias corridas independientes de un mismo punto
+    (partes o rondas): suma S1-S4, M y eventos con depósito; max_J es el mayor; la VOV
+    se recalcula (Pederson, Forster y Booth, como en EventStatsRunAction.cc)."""
+    s = {k: sum(float(r[k]) for r in rows) for k in ("M", "S1_J", "S2_J2", "S3_J3", "S4_J4", "n_nonzero")}
+    m, s1, s2, s3, s4 = s["M"], s["S1_J"], s["S2_J2"], s["S3_J3"], s["S4_J4"]
+    den = (s2-s1*s1/m)**2
+    vov = ((s4-4*s1*s3/m+6*s1*s1*s2/m**2-3*s1**4/m**3)/den-1/m) if s["n_nonzero"] >= 2 and den > 0 else math.inf
+    var = max((s2-s1*s1/m)/(m-1), 0.0) if m > 1 else 0.0
+    return {**{k: repr(v) for k, v in s.items()}, "vov": repr(vov), "max_J": repr(max(float(r["max_J"]) for r in rows)),
+            "mean_J": repr(s1/m), "se_mean_J": repr(math.sqrt(var/m))}
+
+
+def allocate(weights, spread, cost, target_var, floor, margin=1.25):
+    """Primarios por punto (plan_barrido.md, sección 6, un caso): M_j ∝ w_j·s_j/√c_j, escalados
+    para que Σ w_j² s_j²/M_j = target_var, por margin y nunca bajo floor_j. Los puntos con
+    w_j·s_j = 0 no necesitan primarios."""
+    k = sum(w*s*math.sqrt(c) for w, s, c in zip(weights, spread, cost))/target_var
+    return [max(f, math.ceil(margin*k*w*s/math.sqrt(c))) if w*s > 0 else 0
+            for w, s, c, f in zip(weights, spread, cost, floor)]
+
+
 def fold(weights, responses):
     """D_s = Σ w_j R_j y Var(D_s) = Σ w_j² Var R_j (puntos con semillas independientes)."""
     if len(weights) != len(responses):

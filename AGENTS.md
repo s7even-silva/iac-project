@@ -166,6 +166,11 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     e IC de Fieller), `scripts/tejidos.py` (E de ICRP 103 como categoría del
     scorer: su SE sale del total por evento) y `scripts/especies.py`
     (partículas y casos). Tests en `tests/python/test_posproceso.py`.
+  - **P3, P4 y P6 preparados** (`tests/p3_costo/`, `tests/p4_grilla/`,
+    `tests/p6_eta/`), con diseño y criterio fijados antes de correr en
+    `plan_piloto.md` y una corrida común (`scripts/corrida_v2.py`: sin malla
+    de scoring, control con `fieldScale 0`). Grilla candidata en
+    `scripts/especies.py` (`GRID`). P3 alimenta los planes de P4 y P6.
   - **Validación de Q(L) fijada para P0b:** Q medio (H/D) por órgano frente
     al de DDCC (PHITS), IC95 dentro de ±10% en los órganos grandes a
     ≥100 MeV/n (`plan_piloto.md`, P0b). Referencia versionada en
@@ -327,8 +332,11 @@ que pasar el compilador del sistema y el prefijo explícitamente (con
     cmake --build build -j$(nproc)
     ctest --test-dir build --output-on-failure
 
-Tests: `ctest` (mapa de campo, capas pasivas, scorer por evento T4/T5),
-`python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
+Tests: `ctest` (mapa de campo, muestreo por estratos, capas pasivas,
+scorer por evento), `python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
+los análisis de cada piloto (`python3 -m unittest` en `tests/p0_normalizacion`,
+`tests/p1_radio`, `tests/scorer_por_evento`, `tests/p3_costo`,
+`tests/p4_grilla` y `tests/p6_eta`),
 `field/.venv/bin/python -m unittest discover -s field/tests` y
 `python3 -m pytest infra/worker infra/coordinator`.
 
