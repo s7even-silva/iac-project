@@ -235,7 +235,8 @@ Antes de los pilotos que los necesitan (detalle en `plan_barrido.md`):
 - Tests T4/T5 (ctest `event_stats`) y T6/T7 (`tests/python`).
 
 Pendientes:
-- R2, R5, R8, R9;
+- R5, R8, R9 (R2, Q(L) y espectro de LET: hecho el 2026-11-26, con el test
+  T13; falta validarlo contra DDCC, `hoja_de_ruta.md`);
 - tests T1–T3 y T8–T12;
 - la integración en el coordinator. La de `run_organ_sweep.py` ya está
   hecha (`--event-stats`).
@@ -971,6 +972,12 @@ Repite la Fase 7 con el scorer nuevo.
   - Si P2 falla, se investigan las colas y el scorer antes de tocar los
     umbrales. Cambiarlos exige una corrida confirmatoria nueva, de tamaño
     fijo (regla 3).
+  - **Dosis equivalente (agregado el 2026-11-26, antes de correr P2a):**
+    los criterios a y b se aplican también, por separado, a la dosis
+    equivalente con Q(L) (columnas `_Q` del archivo por evento), y el caso
+    aprueba si pasan las dos. Sus colas son más pesadas que las de la dosis
+    absorbida (Q llega a 30), y D4 se fijó mirando solo la absorbida. No
+    cuesta corridas extra.
 - **Costo:** del orden de 10³ núcleo-hora para los 4 casos (la sonda lo
   precisa), una sesión del laboratorio. Script: `tests/scorer_por_evento/p2_estimador.py` (2026-10-31),
   con un test sintético (`test_p2_analisis.py`). Cada caso puede ir en su

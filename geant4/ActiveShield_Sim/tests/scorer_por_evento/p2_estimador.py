@@ -226,18 +226,28 @@ def analyze(a):
     summary = {}
     for case_dir in sorted(p for p in a.out_dir.iterdir() if (p/"corrida"/"EventCategories.tsv").is_file()):
         n_total, names, values = read_events(case_dir/"corrida"/"EventCategories.tsv")
-        main = evaluate(n_total, names, values, dp.P2_BATCHES)
-        fine = evaluate(n_total, names, values, 4*dp.P2_BATCHES)
-        coverage_ok = main["coverage_passing_d4"] is not None and main["coverage_passing_d4"] >= dp.P2_MIN_COVERAGE
-        rho_ok = all(r["rho"] >= dp.P2_MIN_RHO for r in main["rho"].values())
-        verdict = "aprueba" if coverage_ok and rho_ok and main["rho"] else "no aprueba"
-        summary[case_dir.name] = {"N": n_total, "K40": main, "K160": fine, "verdict": verdict}
-        print(f"{case_dir.name}: {verdict}. K=40, M={main['M']}: cobertura {main['coverage_passing_d4']} "
-              f"en {main['pairs_passing_d4']} pares que pasan D4 (sin D4: {main['coverage_failing_d4']} "
-              f"en {main['pairs_failing_d4']}); K=160: {fine['pairs_passing_d4']} pares pasan D4")
-        for name, r in main["rho"].items():
-            print(f"    {name:<18} rho = {r['rho']:.2f} [{r['ic95'][0]:.2f}, {r['ic95'][1]:.2f}] "
-                  f"({r['batches_passing_d4']} lotes pasan D4)")
+        # Dosis absorbida y dosis equivalente con Q(L) (columnas _Q, R2): los
+        # criterios se aplican a cada una por separado y tienen que pasar las dos.
+        quantities = {"D": [n for n in names if not n.endswith("_Q")], "H": [n for n in names if n.endswith("_Q")]}
+        result, passed = {}, True
+        for quantity, subset in quantities.items():
+            if not subset:
+                continue
+            main = evaluate(n_total, subset, values, dp.P2_BATCHES)
+            fine = evaluate(n_total, subset, values, 4*dp.P2_BATCHES)
+            coverage_ok = main["coverage_passing_d4"] is not None and main["coverage_passing_d4"] >= dp.P2_MIN_COVERAGE
+            rho_ok = all(r["rho"] >= dp.P2_MIN_RHO for r in main["rho"].values())
+            passed = passed and coverage_ok and rho_ok and bool(main["rho"])
+            result[quantity] = {"K40": main, "K160": fine}
+            print(f"{case_dir.name}, {quantity}: K=40, M={main['M']}: cobertura {main['coverage_passing_d4']} "
+                  f"en {main['pairs_passing_d4']} pares que pasan D4 (sin D4: {main['coverage_failing_d4']} "
+                  f"en {main['pairs_failing_d4']}); K=160: {fine['pairs_passing_d4']} pares pasan D4")
+            for name, r in main["rho"].items():
+                print(f"    {name:<20} rho = {r['rho']:.2f} [{r['ic95'][0]:.2f}, {r['ic95'][1]:.2f}] "
+                      f"({r['batches_passing_d4']} lotes pasan D4)")
+        verdict = "aprueba" if passed else "no aprueba"
+        summary[case_dir.name] = {"N": n_total, **result, "verdict": verdict}
+        print(f"{case_dir.name}: {verdict}")
     if not summary:
         sys.exit("No hay corridas en --out-dir")
     (a.out_dir/"p2_resumen.json").write_text(json.dumps(summary, indent=2)+"\n")

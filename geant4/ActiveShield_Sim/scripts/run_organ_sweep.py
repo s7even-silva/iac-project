@@ -220,7 +220,9 @@ def parse_event_stats(path, category_masses_kg, organ_masses_kg):
     """EventStats.tsv -> lista de filas (dicts) con la dosis por primario de
     cada organo y categoria en cada checkpoint (-1 = corrida completa), mas el
     contador de trazas cortadas del encabezado. Falla si el archivo esta
-    incompleto: una corrida con --event-stats sin este archivo no es valida."""
+    incompleto: una corrida con --event-stats sin este archivo no es valida.
+    En las filas organ_Q/category_Q (Q(L), R2) la "dosis" es dosis
+    equivalente, en Sv por primario."""
     truncated = {"truncated_tracks": "", "truncated_primaries": ""}
     data_lines = []
     with open(path) as f:
@@ -232,7 +234,7 @@ def parse_event_stats(path, category_masses_kg, organ_masses_kg):
                 data_lines.append(line)
     rows = []
     for r in csv.DictReader(data_lines, delimiter="\t"):
-        if r["kind"] == "category":
+        if r["kind"].startswith("category"):
             mass = category_masses_kg.get(r["id"])
         else:
             mass = organ_masses_kg.get(int(r["id"]))

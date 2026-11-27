@@ -28,7 +28,7 @@ se marcan como tales.
 | SEP | Eventos históricos; NASA diseña con octubre de 1989 | Octubre de 1989 y febrero de 1956 (OLTARIS) | Alineado: el caso SEP máximo es el SEP de diseño de NASA. |
 | Modelo de GCR | BON (NASA), ISO 15390 | BON2020 | Alineado con el modelo vigente de NASA. |
 | Fantoma | Cilindros o esferas de agua (SR2S, Ambroglini); antropomórficos (Ferrone) | Vóxeles ICRP110, AM y AF, por órgano | **Ventaja:** dosis por órgano y dosis efectiva reales. |
-| Magnitudes | Dosis equivalente con Q(L); dosis efectiva; BFO y piel | Dosis absorbida y Q(L) (R2, pendiente de implementar); E con w_T de ICRP 103 | Alineado, una vez implementado R2. |
+| Magnitudes | Dosis equivalente con Q(L); dosis efectiva; BFO y piel | Dosis absorbida y Q(L) (R2, implementado el 2026-11-26); E con w_T de ICRP 103 | Alineado. |
 | Campo | Mapas del diseño del imán, modelos analíticos o idealizados | Biot-Savart volumétrico con error medido, verificado con Elmer | **Ventaja:** error del campo cuantificado. |
 | Materiales del imán | SR2S incluye estructura de soporte; NASA suma la masa del sistema | Bobinas homogeneizadas (15.6 t); sin estructura, criostato ni soporte | **Desventaja:** faltan secundarios de la estructura. Declararla o agregar una masa equivalente. |
 | Control | Campo encendido frente a apagado con los mismos materiales (SR2S) | El mismo control (`fieldScale 0`) | Alineado. |

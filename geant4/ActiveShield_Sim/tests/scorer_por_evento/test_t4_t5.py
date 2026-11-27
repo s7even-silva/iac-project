@@ -8,6 +8,13 @@ T4: el scorer por evento (/eventStats/*) da, por órgano, el mismo S1 que
     checkpoints son acumulados.
 T5: una magnitud que no es energía (trackLength) se vuelca en su unidad
     (mm), no dividida por joule.
+T13 (R2, Q(L)): la energía que ven los pasos en el fantoma es la de la malla
+    (1e-6 en la corrida; 1e-3 en cada órgano con más del 1% de la energía,
+    porque la malla ubica en el voxel vecino algunos pasos que empiezan en
+    una frontera); Q ≥ 1 en cada categoría; las filas *_Q coinciden con las
+    columnas _Q del archivo por evento; el LET de protones coincide con PSTAR
+    (3%) y el de un alfa de 40 MeV es 4 veces el de un protón de 10 MeV (3%);
+    Q(L) da los valores de ICRP 60.
 
 Uso: python3 test_t4_t5.py [--build-dir build] (lo registra ctest como event_stats).
 """
@@ -154,7 +161,61 @@ def main():
         length = float([l for l in flux if not l.startswith("#")][0].split()[3])
         if not 1.0 < length < 1e9:
             fail(f"T5: longitud de traza {length} mm fuera de rango (¿dividida por joule?)")
-    print(f"OK T4/T5: {len(organs)} órganos, {cats['total_body']['n_nonzero']} eventos con depósito")
+
+        ratio = check_quality_factor(work, stats, final, organs, cats, per)
+    print(f"OK T4/T5 y Q(L): {len(organs)} órganos, {cats['total_body']['n_nonzero']} eventos con depósito, "
+          f"H/D de cuerpo entero {ratio:.3f}")
+
+
+def check_quality_factor(work, stats, final, organs, cats, per):
+    """T13 (R2). Devuelve H/D de cuerpo entero."""
+    header = {l.split()[1]: l.split()[2] for l in open(work/"EventStats.tsv") if l.startswith("# step_vs_mesh")}
+    diff = float(header["step_vs_mesh_rel_diff"])
+    if not diff < 1e-6:
+        fail(f"T13: los pasos y la malla difieren en {diff} en la corrida")
+    cats_q = {r["id"]: r for r in final if r["kind"] == "category_Q"}
+    if set(cats_q) != set(cats):
+        fail("T13: faltan filas category_Q")
+    for name, r in cats.items():
+        if float(cats_q[name]["S1_J"]) < float(r["S1_J"])*(1-1e-12):
+            fail(f"T13: {name} con Q < 1")
+        values = [float(e[name+"_Q"]) for e in per]
+        if not (math.isclose(sum(values), float(cats_q[name]["S1_J"]), rel_tol=1e-12, abs_tol=1e-300)
+                and math.isclose(sum(v*v for v in values), float(cats_q[name]["S2_J2"]), rel_tol=1e-12,
+                                 abs_tol=1e-300)):
+            fail(f"T13: {name}_Q no coincide con el archivo por evento")
+        rc = next(x for x in stats if x["checkpoint"] == "1000" and x["kind"] == "category_Q" and x["id"] == name)
+        sub = sum(float(e[name+"_Q"]) for e in per if int(e["event_id"]) < 1000)
+        if not math.isclose(sub, float(rc["S1_J"]), rel_tol=1e-12, abs_tol=1e-300):
+            fail(f"T13: checkpoint 1000 de {name}_Q no es acumulado")
+
+    lines = open(work/"EventStatsLET.tsv").read().splitlines()
+    checks = {}
+    for l in lines:
+        if l.startswith("# let_check") or l.startswith("# q_check"):
+            f = l.split()[2:]
+            checks.update({f[i]: float(f[i+1]) for i in range(0, len(f), 2)})
+    for key, pstar in (("proton_1MeV", 26.08), ("proton_10MeV", 4.567), ("proton_100MeV", 0.7289)):
+        if not math.isclose(checks[key], pstar, rel_tol=0.03):
+            fail(f"T13: LET {key} = {checks[key]} keV/um, PSTAR {pstar}")
+    if not math.isclose(checks["alpha_40MeV"]/checks["proton_10MeV"], 4.0, rel_tol=0.03):
+        fail(f"T13: LET del alfa de 40 MeV = {checks['alpha_40MeV']} no es 4 veces el del protón de 10 MeV")
+    for key, q in (("L=5", 1.0), ("L=50", 13.8), ("L=400", 15.0)):
+        if not math.isclose(checks[key], q, rel_tol=1e-12):
+            fail(f"T13: Q({key}) = {checks[key]}, ICRP 60 da {q}")
+    let_rows = list(csv.DictReader((l for l in lines if not l.startswith("#")), delimiter="\t"))
+    per_organ, without_let = {}, 0.0
+    for r in let_rows:
+        per_organ[int(r["organ"])] = per_organ.get(int(r["organ"]), 0.0) + float(r["edep_J"])
+        if math.isnan(float(r["let_lo_keV_um"])):
+            without_let += float(r["edep_J"])
+    total = sum(per_organ.values())
+    for oid in set(per_organ) | set(organs):
+        if organs.get(oid, 0.0) > 0.01*total and not math.isclose(per_organ.get(oid, 0.0), organs[oid], rel_tol=1e-3):
+            fail(f"T13: el órgano {oid} recibe {per_organ.get(oid, 0.0)} J por pasos y {organs[oid]} J en la malla")
+    if not without_let < 0.05*total:
+        fail(f"T13: {without_let/total:.1%} de la energía sin LET")
+    return float(cats_q["total_body"]["S1_J"])/float(cats["total_body"]["S1_J"])
 
 
 if __name__ == "__main__":

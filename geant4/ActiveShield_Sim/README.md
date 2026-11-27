@@ -33,11 +33,19 @@ Correcciones de esta revisión local:
   [metodo_autodiagnostico_incertidumbre.md](../../docs/bitacora/metodo_autodiagnostico_incertidumbre.md).
   Requiere el binario actual. No es el default, porque los workers del
   coordinator todavía corren el anterior.
+- **Dosis equivalente con Q(L) (R2, 2026-11-26).** El mismo scorer pondera
+  cada depósito en el fantoma con el Q(L) de ICRP 60, con el LET no
+  restringido en agua de la partícula que deposita: filas `organ_Q` y
+  `category_Q`, columnas `<categoría>_Q` del archivo por evento y la energía
+  de cada órgano por bin de LET (`/eventStats/letOutput`, por defecto
+  `EventStatsLET.tsv`). En `resultados_eventstats.csv`, las filas `_Q`
+  llevan dosis equivalente (Sv por primario). Detalle en
+  `tests/scorer_por_evento/README.md`.
 - Radio explícito de agregación: debe ser finito y positivo y coincidir con
   la simulación. Los espectros deben tener energía positiva creciente y
   flujos finitos no negativos.
 
-Estas comprobaciones no sustituyen Q(L), la procedencia completa ni los
+Estas comprobaciones no sustituyen la procedencia completa ni los
 pilotos P0–P6. Coordinator y nueva imagen Docker pendientes
 para una etapa posterior; esta revisión no los despliega ni construye.
 

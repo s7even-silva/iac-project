@@ -105,6 +105,22 @@ D_s = Σ_j w_sj · R_j,     w_sj = πR² ∫ h_j(E) Φ_s(E) dE
 
   Se guarda además la energía por órgano en bins de LET, para poder
   aplicar otras funciones de calidad en el post-proceso.
+
+  **Implementado (2026-11-26, `EventStatsRunAction.cc`):**
+  - L es el poder de frenado electrónico sin corte del agua para la
+    partícula que deposita (`G4EmCalculator`), tabulado por tipo de
+    partícula de 1 keV/n a 1 TeV/n.
+  - En cada paso, Q es el promedio de Q(L(E)) sobre la energía que pierde la
+    partícula en ese paso, entre E_pre − edep y E_pre. Esto importa en el
+    último paso de un ion que se frena, donde L cambia mucho.
+  - Los depósitos de partículas neutras (por debajo de los cortes) llevan
+    Q = 1 y van a un bin aparte, sin LET.
+  - Bins de LET: 30 logarítmicos entre 0.1 y 1000 keV/µm, más uno por
+    debajo, otro por encima y el bin sin LET.
+  - Calcular Q(L) no cambia el transporte. Con y sin el cálculo,
+    `ICRP110.out` sale idéntico byte a byte (1 hilo, mismas semillas).
+  - Validación contra una referencia externa: pendiente (`hoja_de_ruta.md`,
+    tarea 2, con los coeficientes DDCC de PHITS).
 - **Dosis equivalente con w_R de ICRP 103** (por especie primaria): solo
   para comparar con el barrido viejo.
 - **Magnitud ponderada por tejidos con Q(L)** (dosis equivalente efectiva
@@ -278,6 +294,7 @@ nuevos).
 | T10 | Mismos primarios por event_id con CRN; reproducibilidad con binario/entorno/RNG fijados y tolerancia documentada para reducciones flotantes MT | Reproducibilidad |
 | T11 | Tabla de w_T: la suma da 1 y los órganos coinciden con la lista de ICRP 103 | Dosis efectiva |
 | T12 | Perfil temporal de SEP: Σ_k Φ(E, t_k)·Δt reproduce la fluencia del evento usada en la sección 2, y la dosis acumulada final iguala a D_s del evento completo | Post-proceso temporal (sección 10) |
+| T13 | Q(L): la energía de los pasos en el fantoma es la de la malla; Q ≥ 1; filas `_Q` iguales al archivo por evento; LET de protones frente a PSTAR (3%); valores de Q(L) de ICRP 60 | Dosis equivalente (R2). **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`) |
 
 ## 9. Parámetros pendientes
 

@@ -148,6 +148,17 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     Es un análisis hecho después de ver los datos, declarado como tal.
     Recomendación: dar el paso 2 por cerrado (decisión del equipo).
     Confirmación opcional: un nivel de margen 4 m y aire 0.10 m.
+- **2026-11-26:**
+  - **Q(L) implementado (R2)** en el scorer por evento: filas `organ_Q` y
+    `category_Q`, columnas `_Q` del archivo por evento y la energía de cada
+    órgano por bin de LET (`EventStatsLET.tsv`); test T13 en el ctest
+    `event_stats`. P2 evalúa por separado la dosis absorbida y la
+    equivalente (agregado antes de correr P2a).
+  - **Hoja de ruta del trabajo que se puede adelantar:**
+    [`hoja_de_ruta.md`](docs/bitacora/hoja_de_ruta.md). Incluye la base
+    DDCC de PHITS (JAEA): coeficientes ISO con dosis absorbida y dosis
+    equivalente con Q(L) para iones de Li a Ni en los fantomas de ICRP 110,
+    referencia para validar Q(L) y para un P0 de iones pesados.
 - **P0** (`tests/p0_normalizacion/`): tabla de
   referencia ICRP 116 por órgano extraída, órganos definidos como ICRP
   (colon con recto; médula roja equivalente). Tolerancia D7 (decidida el
@@ -186,6 +197,9 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
 - [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md) — pilotos
   P0–P6, decisiones bloqueantes, verificaciones hechas (normalización de la
   fuente: 1.010 ± 0.020), criterio de cada piloto fijado de antemano.
+- [`docs/bitacora/hoja_de_ruta.md`](docs/bitacora/hoja_de_ruta.md) — lista
+  viva del trabajo que se puede adelantar mientras corren los pilotos, en
+  orden, con lo que desbloquea cada tarea y las decisiones pendientes.
 - [`docs/bitacora/comparacion_literatura_2026-10-31.md`](docs/bitacora/comparacion_literatura_2026-10-31.md)
   — la metodología frente a SR2S, ARSSEM, NIAC, Ferrone 2020 y NASA:
   ventajas, desventajas y huecos (iones pesados, estructura del imán,

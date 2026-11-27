@@ -604,6 +604,11 @@ G4VPhysicalVolume* ICRP110PhantomConstruction::Construct()
     param -> SetMaterialIndices(fMateIDs); // fMateIDs is  the vector with Material ID associated to each voxel, from ASCII input data files.
     param -> SetNoVoxel(fNVoxelX,fNVoxelY,fNVoxelZ);
 
+  // Agua para el LET de Q(L) (EventStatsRunAction, R2). No la usa ningun
+  // volumen; se crea aqui, en el hilo maestro, al final para no cambiar el
+  // indice de los demas materiales.
+  nist->FindOrBuildMaterial("G4_WATER");
+
   return fMotherVolume;
 }
 

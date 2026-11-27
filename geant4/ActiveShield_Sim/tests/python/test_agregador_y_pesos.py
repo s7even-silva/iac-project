@@ -132,12 +132,14 @@ def test_parse_event_stats_dosis_y_truncadas(tmp_path):
                    "# truncated_tracks 7 truncated_primaries 2 truncated_kinetic_energy_MeV 3.5\n"
                    f"{header}\n"
                    "-1\t100\torgan\t26\t2e-12\t4e-24\t1\t2e-12\t5\t2e-14\t2e-14\t8e-36\t1.6e-47\tinf\n"
-                   "-1\t100\tcategory\tlung\t4e-12\t8e-24\t2\t2e-12\t5\t4e-14\t2.8e-14\t1e-35\t2e-47\t0.5\n")
+                   "-1\t100\tcategory\tlung\t4e-12\t8e-24\t2\t2e-12\t5\t4e-14\t2.8e-14\t1e-35\t2e-47\t0.5\n"
+                   "-1\t100\tcategory_Q\tlung\t6e-12\t1.8e-23\t2\t3e-12\t5\t6e-14\t4.2e-14\t3e-35\t6e-47\t0.5\n")
     rows = run_organ_sweep.parse_event_stats(tsv, {"lung": 2.0}, {26: 0.5})
-    organ, lung = rows
+    organ, lung, lung_q = rows
     assert organ["dosis_gy_por_primario"] == pytest.approx(2e-14/0.5)
     assert lung["dosis_gy_por_primario"] == pytest.approx(4e-14/2.0)
     assert lung["se_dosis_gy_por_primario"] == pytest.approx(2.8e-14/2.0)
+    assert lung_q["tipo"] == "category_Q" and lung_q["dosis_gy_por_primario"] == pytest.approx(6e-14/2.0)
     assert lung["vov"] == "0.5" and organ["vov"] == "inf"
     assert lung["truncated_tracks"] == "7" and lung["truncated_primaries"] == "2"
     assert set(lung) == set(run_organ_sweep.EVENT_STATS_FIELDNAMES) - {

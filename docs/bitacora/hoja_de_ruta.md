@@ -1,0 +1,95 @@
+# Hoja de ruta: trabajo que se puede adelantar
+
+Lista viva del trabajo que no espera a los pilotos: lo que se puede hacer en
+la laptop mientras el equipo decide y el laboratorio corre, para que cada
+piloto se pueda correr apenas se desbloquee. El diseño y los criterios de
+cada piloto siguen en [`plan_piloto.md`](plan_piloto.md), y la
+especificación del barrido en [`plan_barrido.md`](plan_barrido.md); este
+documento solo ordena el trabajo.
+
+**Cómo se mantiene:** cuando una tarea avanza, se actualiza su fila (estado,
+fecha y commit) en el mismo cambio que la hace. Las tareas terminadas se
+quedan en la tabla, marcadas como hechas.
+
+## Por qué este orden
+
+Las corridas de un piloto solo sirven para el barrido si se hicieron con la
+configuración ya congelada (regla 4 de `plan_piloto.md`). Si el software que
+falta está listo antes de P3, las corridas de P3, P4 y P6 cuentan para el
+barrido y no hay que repetirlas. Por eso va primero lo que esas corridas
+necesitan.
+
+## Tareas (2026-11-26)
+
+| # | Tarea | Desbloquea | Dónde | Estado |
+|---|---|---|---|---|
+| 1 | Scorer v2, parte R2: dosis equivalente con Q(L) y espectro de LET por órgano | El resultado principal (D2); validar Q(L) en P0b y el SE de la dosis equivalente en P2a | Laptop | Hecho (2026-11-26): `EventStatsRunAction.cc`, test T13; P2 evalúa D y H por separado |
+| 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Pendiente |
+| 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Pendiente |
+| 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Pendiente |
+| 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Pendiente |
+| 6 | Scripts de P3, P4 y P6 con diseño fijado antes de correr y test sintético (el diseño de P3 en el plan es de la v1) | Correr esos pilotos apenas aprueben P1 y P2 | Laptop | Pendiente |
+| 7 | Sesgo de la fuente (R5 y fuente sesgada con mezcla defensiva), con test de que no sesga | P5; el mayor ahorro posible del barrido | Laptop | Pendiente |
+| 8 | Coordinator: decidir después de P3 si hace falta o si alcanza con repartir trabajos en el laboratorio; mientras tanto, claves de trabajo y procedencia que sirvan para los dos | El barrido | Laptop | Pendiente |
+| 9 | Unir `v2/campo-niac-biot-savart` a `main` (24 commits adelante el 2026-11-26) | Orden del repo | Laptop | Pendiente |
+
+## Próxima sesión de laboratorio
+
+- **Antes:** `git pull` y `cmake --build build` en cada PC (lista de física
+  `QGSP_INCLXX_HP` desde el 2026-11-03).
+- **P0b y P1 paso 3:** no dependen de R2; se pueden correr en cualquier
+  momento (`plan_piloto.md`, P0b y «Diseño del paso 3»).
+- **P2a:** con el binario del 2026-11-26 o posterior valida en las mismas
+  corridas el SE de la dosis equivalente, cuyas colas son más pesadas (Q
+  llega a 30). D4 se fijó mirando solo la dosis absorbida.
+- **P0b:** registra también la dosis equivalente. Si la tarea 2 fija la
+  comparación con DDCC antes de correr P0b, esas mismas corridas validan
+  Q(L).
+- **Opcional:** el nivel de confirmación de Elmer (margen 4 m, aire
+  0.10 m; `plan_piloto.md`, P1 paso 2).
+
+## Decisiones pendientes del equipo
+
+- Aceptar el cierre del paso 2 de P1 con la caja de Elmer calculada.
+- Cómo cerrar P0 (helio de 10 GeV/n, +20% con cualquier lista).
+- Iones pesados: grilla en Z (simular algunos Z e interpolar, validado
+  como la grilla de energías) o restringir el resultado a H + He. La tarea 3
+  da el dato para decidir.
+- D6 (posiciones): sin D6 no se pueden reutilizar corridas fuera del eje.
+- D1 (ley coseno): de hecho ya se usa en todo; falta registrarla.
+- P7 (simulación en dos etapas) sí o no.
+- D8 (perfil temporal de SEP), solo si se quiere la tasa de dosis.
+
+## Referencia DDCC (encontrada el 2026-11-26)
+
+La base de datos DDCC de JAEA (código PHITS; Sato, Endo y Niita 2010,
+*Phys. Med. Biol.* 55:2235) da coeficientes de conversión de fluencia a
+dosis en los fantomas de ICRP 110, los mismos que usamos:
+
+- iones de Li a Ni, de 1 MeV/n a 100 GeV/n, irradiación isótropa (ISO),
+  dosis absorbida y dosis equivalente con Q(L) (y con Q(y)) en 28 órganos,
+  hombre y mujer;
+- archivos aparte de protones y helio (dosis equivalente en AP, ISO, PA y
+  otras geometrías);
+- gratis para uso no comercial citando la fuente, así que se puede
+  versionar (el zip de ICRP 116 no).
+
+Frente a ICRP 116, en médula roja (hombre, ISO), difiere en 3.5–5% para
+protones y helio de 1 y 10 GeV/n (PHITS fue el código principal de
+ICRP 116). La página de descarga avisa que sus valores no son los de
+ICRP 116 ni ICRP 123: son los de PHITS, no el promedio de varios códigos.
+Descarga: <https://phits.jaea.go.jp/ddcc/download-eng.htm>.
+
+Factor de calidad medio Q̄ = H/D en médula roja (hombre), según DDCC:
+
+| Partícula | 1 GeV/n | 10 GeV/n |
+|---|---|---|
+| Protón | 1.7 | 1.8 |
+| Helio | 1.6 | 1.7 |
+| C | 1.4 | 1.5 |
+| O | 2.3 | 2.1 |
+| Si | 10.0 | 7.5 |
+| Fe | 20.4 | 17.4 |
+
+Por partícula, un Fe de 1 GeV/n deja unas 3000 veces la dosis equivalente
+efectiva de un protón de 1 GeV (3.07·10⁶ frente a 999 pSv·cm²).
