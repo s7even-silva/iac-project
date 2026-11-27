@@ -15,6 +15,13 @@ otra carpeta; criterio en `plan_piloto.md`, P0. `analyze` anota la lista de
 cada corrida en la columna `lista_fisica` (de `run.log`) y se niega a
 mezclar listas en un `--out-dir`.
 
+**Validación de Q(L) (fijada el 2026-11-26).** Con el binario del
+2026-11-26 o posterior, `analyze` compara además el Q medio de cada órgano
+(H/D, con su IC95 por el método delta) con el de DDCC, y escribe
+`p0_q_resumen.csv`. Criterio en `organos_p0.Q_TOLERANCE` y en
+`plan_piloto.md` (P0b). `test_p0_q.py` comprueba el SE del Q medio con
+datos sintéticos.
+
 **Parámetros (2026-10-31).** D7 está decidido: ±10% en órganos
 grandes y ±30% en mama y tiroides. También están fijadas las 8 energías de
 `POINTS`, 3·10⁶ eventos por energía y una semilla
@@ -41,6 +48,13 @@ descriptivo). No se comparan las categorías propias `remainder_tissues` ni
 - `icrp116_efectiva_protones.csv` (Tabla A.6) e `icrp116_efectiva_helio.csv`
   (Tabla A.11): dosis efectiva, transcritas de la versión impresa. Sirven
   como control secundario, porque necesitan el fantoma AF.
+- `ddcc_phits_iso_am.csv`: base DDCC v1.1 de JAEA (PHITS; Sato et al.
+  2009 y 2010), protones y alfas, ISO, fantoma masculino de ICRP 110, en
+  los órganos de P0: dosis absorbida y dosis equivalente con Q(L), con sus
+  desviaciones estándar. Es la referencia de la validación de Q(L). Su
+  licencia permite redistribuirla sin fines comerciales, citando la
+  fuente, así que se versiona. Se regenera con `extraer_ddcc.py` desde los
+  `.xls` de <https://phits.jaea.go.jp/ddcc/> (requiere `xlrd`).
 - `icrp116_organos_iso_am.csv`: 28 órganos, protones y helio, ISO,
   fantoma masculino, en pGy·cm². Es la referencia por defecto de
   `analyze`. Se extrajo del material suplementario v2 de ICRP 116 (el zip

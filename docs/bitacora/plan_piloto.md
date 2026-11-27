@@ -236,7 +236,7 @@ Antes de los pilotos que los necesitan (detalle en `plan_barrido.md`):
 
 Pendientes:
 - R5, R8, R9 (R2, Q(L) y espectro de LET: hecho el 2026-11-26, con el test
-  T13; falta validarlo contra DDCC, `hoja_de_ruta.md`);
+  T13; su validación contra DDCC va en las corridas de P0b);
 - tests T1–T3 y T8–T12;
 - la integración en el coordinator. La de `run_organ_sweep.py` ya está
   hecha (`--event-stats`).
@@ -459,6 +459,38 @@ grandes:
 - **Si falla un punto no usado:** se investiga antes de seguir (`Shielding`
   no es la salida: falla más puntos). Las corridas hechas con la lista
   nueva quedan a la espera.
+
+#### Validación de Q(L) en las corridas de P0b (fijada el 2026-11-26, antes de correr)
+
+Con el binario del 2026-11-26 o posterior, las corridas de P0b registran
+también la dosis equivalente con Q(L) (R2). Validarla no cuesta corridas
+extra.
+
+- **Referencia:** la base DDCC de JAEA (código PHITS; Sato et al. 2009 y
+  2010), en los mismos fantomas de ICRP 110, irradiación isótropa:
+  `tests/p0_normalizacion/referencias/ddcc_phits_iso_am.csv`, extraída con
+  `extraer_ddcc.py` de la misma carpeta. Frente a ICRP 116, su dosis
+  absorbida en médula roja difiere en 3.5–5% (protón y helio de 1 y
+  10 GeV/n).
+- **Métrica:** el Q medio de cada órgano, Q̄ = H/D, simulado frente al de
+  DDCC. El cociente cancela la normalización y las diferencias de dosis
+  absorbida entre códigos, y deja el tratamiento del LET y de los
+  fragmentos de alto LET. El IC95 sale del método delta, con la covarianza
+  por evento entre D y H (columna `S_DQ_J2` de `EventStats.tsv`).
+- **Criterio:** el IC95 del cociente de Q̄ dentro de 1 ± 0.10 en los
+  órganos grandes de D7 (pulmones, colon, pared del estómago, hígado y
+  médula roja), a ≥ 100 MeV/n. Como en P0, el SE se usa solo si D y H
+  tienen VOV < 0.1; si no, el resultado es «SE no confiable».
+- **Descriptivo:** los demás órganos y la dosis equivalente sola frente a
+  DDCC, que también arrastra las diferencias de dosis absorbida.
+- **Si falla:** la dosis equivalente (el endpoint de D2) no se usa hasta
+  explicarlo. Solo se corrige un error demostrado del cálculo (unidades,
+  LET, asignación de órganos), declarado como tal. Ajustar el método de
+  Q(L) hasta que coincida con DDCC sería calibrarlo contra la referencia.
+- **Salida:** `p0_icrp116.py analyze` escribe `p0_q_resumen.csv` junto a
+  `p0_resumen.csv`. Probado de punta a punta con 2·10⁴ eventos (protón y
+  helio de 1 GeV/n): con tan pocos eventos ningún SE es confiable, y así lo
+  marca.
 
 #### Qué cambia con la lista nueva (2026-11-03)
 

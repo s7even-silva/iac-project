@@ -12,9 +12,9 @@ T13 (R2, Q(L)): la energía que ven los pasos en el fantoma es la de la malla
     (1e-6 en la corrida; 1e-3 en cada órgano con más del 1% de la energía,
     porque la malla ubica en el voxel vecino algunos pasos que empiezan en
     una frontera); Q ≥ 1 en cada categoría; las filas *_Q coinciden con las
-    columnas _Q del archivo por evento; el LET de protones coincide con PSTAR
-    (3%) y el de un alfa de 40 MeV es 4 veces el de un protón de 10 MeV (3%);
-    Q(L) da los valores de ICRP 60.
+    columnas _Q del archivo por evento, también la suma de D·H (S_DQ); el LET
+    de protones coincide con PSTAR (3%) y el de un alfa de 40 MeV es 4 veces
+    el de un protón de 10 MeV (3%); Q(L) da los valores de ICRP 60.
 
 Uso: python3 test_t4_t5.py [--build-dir build] (lo registra ctest como event_stats).
 """
@@ -184,6 +184,10 @@ def check_quality_factor(work, stats, final, organs, cats, per):
                 and math.isclose(sum(v*v for v in values), float(cats_q[name]["S2_J2"]), rel_tol=1e-12,
                                  abs_tol=1e-300)):
             fail(f"T13: {name}_Q no coincide con el archivo por evento")
+        cross = sum(float(e[name])*float(e[name+"_Q"]) for e in per)
+        if not (math.isclose(cross, float(cats_q[name]["S_DQ_J2"]), rel_tol=1e-12, abs_tol=1e-300)
+                and r["S_DQ_J2"] == cats_q[name]["S_DQ_J2"]):
+            fail(f"T13: S_DQ de {name} no es la suma de D·H por evento")
         rc = next(x for x in stats if x["checkpoint"] == "1000" and x["kind"] == "category_Q" and x["id"] == name)
         sub = sum(float(e[name+"_Q"]) for e in per if int(e["event_id"]) < 1000)
         if not math.isclose(sub, float(rc["S1_J"]), rel_tol=1e-12, abs_tol=1e-300):

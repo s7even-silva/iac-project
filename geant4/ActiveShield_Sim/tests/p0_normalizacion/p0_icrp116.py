@@ -26,6 +26,12 @@ El resto de órganos y energías son descriptivos.
 Referencia por defecto: referencias/icrp116_organos_iso_am.csv (material
 suplementario v2 de ICRP 116, fantoma masculino, ISO).
 
+Validación de Q(L) (P0b, fijada el 2026-11-26): si las corridas tienen filas
+category_Q (binario del 2026-11-26 o posterior), `analyze` compara además el Q
+medio de cada órgano, Q = H/D, con el de DDCC (PHITS,
+referencias/ddcc_phits_iso_am.csv), con el criterio de
+organos_p0.Q_TOLERANCE. Salida: p0_q_resumen.csv.
+
 Uso:
     python3 p0_icrp116.py run --out-dir DIR --events 3000000 [--seeds 1] [--points proton_1000 ...]
     python3 p0_icrp116.py analyze --out-dir DIR
@@ -112,6 +118,62 @@ def run(a):
             print(f"{particle} {energy:g} MeV/n semilla {s}: listo", flush=True)
 
 
+def mean_quality_factor(d, h):
+    """Q medio de una categoría en una corrida, S1_H/S1_D, y su SE por el método
+    delta con la covarianza por evento (S_DQ_J2). d y h: filas category y
+    category_Q de EventStats.tsv."""
+    m = float(d["M"])
+    s1d, s2d, s1h, s2h, sdh = (float(x) for x in (d["S1_J"], d["S2_J2"], h["S1_J"], h["S2_J2"], h["S_DQ_J2"]))
+    q = s1h/s1d
+    var_d, var_h = (s2d-s1d*s1d/m)/(m-1), (s2h-s1h*s1h/m)/(m-1)
+    cov = (sdh-s1d*s1h/m)/(m-1)
+    return q, math.sqrt(max(var_h-2*q*cov+q*q*var_d, 0.0)/m)/(s1d/m)
+
+
+def verdict_of(lo, hi, tol, reliable):
+    if tol is None:
+        return "descriptivo"
+    if not reliable:
+        return "SE_no_confiable"
+    return "dentro" if (lo >= 1-tol and hi <= 1+tol) else ("fuera" if (hi < 1-tol or lo > 1+tol) else "inconcluso")
+
+
+def analyze_q(a, pairs, masses, area):
+    """Validación de Q(L): Q medio simulado frente al de DDCC (ver el docstring)."""
+    ddcc = {(r["particula"], float(r["energia_mev_por_nucleon"]), r["organo_icrp"]):
+            (float(r["D_pGy_cm2"]), float(r["H_QL_pSv_cm2"]))
+            for r in csv.DictReader(l for l in open(a.ddcc) if not l.startswith("#"))}
+    rows = []
+    for (particle, energy, seed, organ), (d, h) in sorted(pairs.items()):
+        ref_d, ref_h = ddcc.get((particle, energy, organ), (0.0, 0.0))
+        if float(d["S1_J"]) <= 0 or ref_d <= 0:
+            continue
+        q, se = mean_quality_factor(d, h)
+        q_ref = ref_h/ref_d
+        lo, hi = (q-1.96*se)/q_ref, (q+1.96*se)/q_ref
+        tol = organos_p0.Q_TOLERANCE.get(organ) if energy >= organos_p0.MIN_ENERGY_PRIMARY else None
+        reliable = all(r["vov"] != "inf" and float(r["vov"]) < 0.1 for r in (d, h))
+        h_sim = float(h["mean_J"])/masses[organ]*area*1e12
+        se_h = float(h["se_mean_J"])/masses[organ]*area*1e12
+        rows.append({"particula": particle, "energia_mev_por_nucleon": energy, "semilla": seed,
+                     "organo_icrp": organ, "Q_sim": q, "se_Q_sim": se, "Q_ddcc": q_ref, "cociente_Q": q/q_ref,
+                     "ic95_lo": lo, "ic95_hi": hi, "tolerancia": tol if tol else "",
+                     "veredicto": verdict_of(lo, hi, tol, reliable), "vov_D": d["vov"], "vov_H": h["vov"],
+                     "H_sim_pSv_cm2": h_sim, "se_H_pSv_cm2": se_h, "H_ddcc_pSv_cm2": ref_h,
+                     "cociente_H_descriptivo": h_sim/ref_h if ref_h > 0 else ""})
+    out = a.out_dir/"p0_q_resumen.csv"
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    for r in rows:
+        if r["tolerancia"]:
+            print(f"Q(L) {r['particula']:6s} {r['energia_mev_por_nucleon']:>8g} {r['organo_icrp']:9s} "
+                  f"Q={r['Q_sim']:.3f} DDCC={r['Q_ddcc']:.3f} cociente={r['cociente_Q']:.3f} "
+                  f"[{r['ic95_lo']:.3f},{r['ic95_hi']:.3f}] tol=±{r['tolerancia']:.0%} -> {r['veredicto']}")
+    print(f"{len(rows)} filas de Q(L) -> {out}")
+
+
 def analyze(a):
     masses = {r["categoria"]: float(r["masa_kg"])
               for r in csv.DictReader(open(a.out_dir/"organos_p0.masses.tsv"), delimiter="\t")}
@@ -119,7 +181,7 @@ def analyze(a):
     for r in csv.DictReader(l for l in open(a.reference) if not l.startswith("#")):
         reference[(r["particula"], float(r["energia_mev_por_nucleon"]), r["organo_icrp"])] = float(r["coef_pGy_cm2"])
     area = math.pi*SOURCE_R_CM**2
-    rows = []
+    rows, pairs, dose_rows = [], {}, {}
     for particle, energy in POINTS:
         for stats in sorted((a.out_dir/f"{particle}_{energy:g}").glob("seed_*/EventStats.tsv")):
             # Los binarios anteriores a PHYSLIST no imprimen la lista: usaban Shielding.
@@ -127,8 +189,14 @@ def analyze(a):
             physics_list = used[1] if used else "Shielding"
             lines = (l for l in open(stats) if not l.startswith("#"))
             for r in csv.DictReader(lines, delimiter="\t"):
-                if r["checkpoint"] != "-1" or r["kind"] != "category":
+                if r["checkpoint"] != "-1":
                     continue
+                key = (particle, energy, stats.parent.name, r["id"])
+                if r["kind"] == "category_Q" and "S_DQ_J2" in r and key in dose_rows:
+                    pairs[key] = (dose_rows[key], r)  # las filas _Q vienen después de las de dosis
+                if r["kind"] != "category":
+                    continue
+                dose_rows[key] = r
                 organ = r["id"]
                 d = float(r["mean_J"])/masses[organ]*area*1e12
                 se = float(r["se_mean_J"])/masses[organ]*area*1e12
@@ -137,13 +205,7 @@ def analyze(a):
                 lo = (d-1.96*se)/ref if ref else None
                 hi = (d+1.96*se)/ref if ref else None
                 reliable = r["vov"] != "inf" and float(r["vov"]) < 0.1
-                if tol is None or ref is None:
-                    verdict = "descriptivo"
-                elif not reliable:
-                    verdict = "SE_no_confiable"
-                else:
-                    verdict = "dentro" if (lo >= 1-tol and hi <= 1+tol) else (
-                        "fuera" if (hi < 1-tol or lo > 1+tol) else "inconcluso")
+                verdict = verdict_of(lo, hi, tol if ref else None, reliable)
                 rows.append({"particula": particle, "energia_mev_por_nucleon": energy,
                              "semilla": stats.parent.name, "organo_icrp": organ,
                              "coef_sim_pGy_cm2": d, "se_pGy_cm2": se,
@@ -168,6 +230,10 @@ def analyze(a):
                   f"cociente={r['cociente']:.3f} [{r['ic95_lo']:.3f},{r['ic95_hi']:.3f}] "
                   f"tol=±{r['tolerancia']:.0%} vov={float(r['vov']):.3f} -> {r['veredicto']}")
     print(f"{len(rows)} filas ({lists.pop()}) -> {out}")
+    if pairs:
+        analyze_q(a, pairs, masses, area)
+    else:
+        print("Sin filas category_Q (binario anterior al 2026-11-26): no se valida Q(L)")
 
 
 def main():
@@ -184,6 +250,8 @@ def main():
     s = sub.add_parser("analyze")
     s.add_argument("--out-dir", type=Path, required=True)
     s.add_argument("--reference", type=Path, default=HERE/"referencias"/"icrp116_organos_iso_am.csv")
+    s.add_argument("--ddcc", type=Path, default=HERE/"referencias"/"ddcc_phits_iso_am.csv",
+                   help="referencia de la validación de Q(L)")
     a = p.parse_args()
     run(a) if a.cmd == "run" else analyze(a)
 

@@ -234,6 +234,7 @@ void EventStatsAccumulator::Resize(std::size_t n)
   s2.assign(n, 0.);
   s3.assign(n, 0.);
   s4.assign(n, 0.);
+  sdq.assign(n, 0.);
   maxValue.assign(n, 0.);
   nNonZero.assign(n, 0.);
   maxEvent.assign(n, -1);
@@ -261,6 +262,7 @@ void EventStatsAccumulator::Merge(const EventStatsAccumulator& other)
     s2[i] += other.s2[i];
     s3[i] += other.s3[i];
     s4[i] += other.s4[i];
+    sdq[i] += other.sdq[i];
     nNonZero[i] += other.nNonZero[i];
     if (other.maxValue[i] > maxValue[i]) {
       maxValue[i] = other.maxValue[i];
@@ -350,12 +352,20 @@ void EventStatsRun::RecordEvent(const G4Event* event)
     }
   }
 
+  for (G4int organ : fTouchedQ) {
+    const G4double dq = fEventOrgan[organ] * fEventOrganQ[organ];
+    fOrgans[segment].sdq[organ] += dq;
+    fOrgansQ[segment].sdq[organ] += dq;
+  }
   const G4bool any = Accumulate(fTouched, fEventOrgan, fOrgans[segment], fEventCategory, eventId);
   const G4bool anyQ = Accumulate(fTouchedQ, fEventOrganQ, fOrgansQ[segment], fEventCategoryQ, eventId);
   if (!any && !anyQ) return;
   for (std::size_t c = 0; c < fEventCategory.size(); ++c) {
     if (fEventCategory[c] != 0.) fCategories[segment].Add(c, fEventCategory[c], eventId);
     if (fEventCategoryQ[c] != 0.) fCategoriesQ[segment].Add(c, fEventCategoryQ[c], eventId);
+    const G4double dq = fEventCategory[c] * fEventCategoryQ[c];
+    fCategories[segment].sdq[c] += dq;
+    fCategoriesQ[segment].sdq[c] += dq;
   }
   if (!fConfig.perEventFile.empty()) {
     std::vector<G4double> row(fEventCategory);
@@ -446,6 +456,8 @@ void EventStatsRun::Write() const
       << "# mean_J = S1/M; se_mean_J = sqrt(s^2/M), s^2 = (S2 - S1^2/M)/(M-1).\n"
       << "# vov = varianza relativa de la varianza (MCNP, Pederson-Forster-Booth):\n"
       << "#   (S4 - 4 S1 S3/M + 6 S1^2 S2/M^2 - 3 S1^4/M^3) / (S2 - S1^2/M)^2 - 1/M\n"
+      << "# S_DQ_J2 = suma por evento de (energia depositada)*(energia ponderada con Q), igual en\n"
+      << "#   la fila sin Q y en la _Q: da la covarianza para el SE de H/D.\n"
       << "# events_total " << GetNumberOfEvent() << "\n"
       << "# collection " << fConfig.collection << "\n"
       << "# truncated_tracks " << fTruncatedTracks << " truncated_primaries " << fTruncatedPrimaries
@@ -454,7 +466,8 @@ void EventStatsRun::Write() const
       << "# step_vs_mesh_rel_diff " << StepVsMeshDifference()
       << " (energia de los pasos en el fantoma frente a la malla, corrida entera)\n"
       << "# let_file " << fConfig.letOutput << "\n"
-      << "checkpoint\tM\tkind\tid\tS1_J\tS2_J2\tn_nonzero\tmax_J\tmax_event_id\tmean_J\tse_mean_J\tS3_J3\tS4_J4\tvov\n";
+      << "checkpoint\tM\tkind\tid\tS1_J\tS2_J2\tn_nonzero\tmax_J\tmax_event_id\tmean_J\tse_mean_J\tS3_J3\tS4_J4\tvov"
+         "\tS_DQ_J2\n";
   std::vector<G4long> labels(fConfig.checkpoints.begin(), fConfig.checkpoints.end());
   labels.push_back(-1);  // -1 = corrida completa
   EventStatsAccumulator organs, categories, organsQ, categoriesQ;
@@ -484,7 +497,7 @@ void EventStatsRun::Write() const
     out << label << '\t' << m << '\t' << kind << '\t' << id << '\t' << acc.s1[i] << '\t'
         << acc.s2[i] << '\t' << acc.nNonZero[i] << '\t' << acc.maxValue[i] << '\t'
         << acc.maxEvent[i] << '\t' << mean << '\t' << se << '\t' << acc.s3[i] << '\t'
-        << acc.s4[i] << '\t' << vov << '\n';
+        << acc.s4[i] << '\t' << vov << '\t' << acc.sdq[i] << '\n';
   };
   for (std::size_t s = 0; s < labels.size(); ++s) {
     organs.Merge(fOrgans[s]);

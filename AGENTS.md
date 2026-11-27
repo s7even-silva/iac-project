@@ -154,6 +154,10 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     órgano por bin de LET (`EventStatsLET.tsv`); test T13 en el ctest
     `event_stats`. P2 evalúa por separado la dosis absorbida y la
     equivalente (agregado antes de correr P2a).
+  - **Validación de Q(L) fijada para P0b:** Q medio (H/D) por órgano frente
+    al de DDCC (PHITS), IC95 dentro de ±10% en los órganos grandes a
+    ≥100 MeV/n (`plan_piloto.md`, P0b). Referencia versionada en
+    `tests/p0_normalizacion/referencias/ddcc_phits_iso_am.csv`.
   - **Hoja de ruta del trabajo que se puede adelantar:**
     [`hoja_de_ruta.md`](docs/bitacora/hoja_de_ruta.md). Incluye la base
     DDCC de PHITS (JAEA): coeficientes ISO con dosis absorbida y dosis

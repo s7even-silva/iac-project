@@ -56,6 +56,9 @@ struct EventStatsTables {
 struct EventStatsAccumulator {
   G4double nEvents = 0;
   std::vector<G4double> s1, s2, s3, s4, maxValue;  // s3/s4: para la VOV
+  // Suma por evento de (energia depositada)·(energia ponderada con Q) del
+  // organo o categoria: la covarianza que pide el SE de H/D (R2).
+  std::vector<G4double> sdq;
   std::vector<G4double> nNonZero;
   std::vector<G4long> maxEvent;
   void Resize(std::size_t n);

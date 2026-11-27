@@ -46,6 +46,13 @@ TOLERANCE = {"Lungs": 0.10, "Colon": 0.10, "St-wall": 0.10, "Liver": 0.10, "R-ma
              "Breast": 0.30, "Thyroid": 0.30}  # D7, 2026-10-31: ~2x the ICRP 116 error in each group
 MIN_ENERGY_PRIMARY = 100.0  # MeV/n
 
+# Validación de Q(L) en P0b (fijada el 2026-11-26, antes de correr): IC95 del
+# cociente entre el Q medio simulado (H/D) y el de DDCC (PHITS) dentro de
+# 1 ± tolerancia, en los órganos grandes a >= 100 MeV/n. El cociente cancela
+# la normalización y la dosis absorbida, y deja el tratamiento del LET. La
+# dosis equivalente sola se compara como descriptiva.
+Q_TOLERANCE = {"Lungs": 0.10, "Colon": 0.10, "St-wall": 0.10, "Liver": 0.10, "R-marrow": 0.10}
+
 
 def build(icrp_data_dir):
     masses = agg.load_organ_masses_kg(icrp_data_dir)

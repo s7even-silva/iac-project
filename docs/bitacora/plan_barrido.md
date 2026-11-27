@@ -119,8 +119,9 @@ D_s = Σ_j w_sj · R_j,     w_sj = πR² ∫ h_j(E) Φ_s(E) dE
     debajo, otro por encima y el bin sin LET.
   - Calcular Q(L) no cambia el transporte. Con y sin el cálculo,
     `ICRP110.out` sale idéntico byte a byte (1 hilo, mismas semillas).
-  - Validación contra una referencia externa: pendiente (`hoja_de_ruta.md`,
-    tarea 2, con los coeficientes DDCC de PHITS).
+  - Validación contra una referencia externa: fijada el 2026-11-26 en las
+    corridas de P0b, con los coeficientes DDCC de PHITS (`plan_piloto.md`,
+    «Validación de Q(L) en las corridas de P0b»).
 - **Dosis equivalente con w_R de ICRP 103** (por especie primaria): solo
   para comparar con el barrido viejo.
 - **Magnitud ponderada por tejidos con Q(L)** (dosis equivalente efectiva

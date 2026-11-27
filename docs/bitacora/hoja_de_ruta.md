@@ -24,7 +24,7 @@ necesitan.
 | # | Tarea | Desbloquea | Dónde | Estado |
 |---|---|---|---|---|
 | 1 | Scorer v2, parte R2: dosis equivalente con Q(L) y espectro de LET por órgano | El resultado principal (D2); validar Q(L) en P0b y el SE de la dosis equivalente en P2a | Laptop | Hecho (2026-11-26): `EventStatsRunAction.cc`, test T13; P2 evalúa D y H por separado |
-| 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Pendiente |
+| 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Hecho (2026-11-26): `referencias/ddcc_phits_iso_am.csv`, criterio Q̄ = H/D dentro de ±10% (`plan_piloto.md`, P0b); el resultado sale de las corridas de P0b. Falta el P0 de iones pesados, que necesita el generador por (Z, A) |
 | 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Pendiente |
 | 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Pendiente |
 | 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Pendiente |
@@ -42,9 +42,8 @@ necesitan.
 - **P2a:** con el binario del 2026-11-26 o posterior valida en las mismas
   corridas el SE de la dosis equivalente, cuyas colas son más pesadas (Q
   llega a 30). D4 se fijó mirando solo la dosis absorbida.
-- **P0b:** registra también la dosis equivalente. Si la tarea 2 fija la
-  comparación con DDCC antes de correr P0b, esas mismas corridas validan
-  Q(L).
+- **P0b:** con el binario del 2026-11-26 o posterior, las mismas corridas
+  validan Q(L) contra DDCC (criterio fijado el 2026-11-26).
 - **Opcional:** el nivel de confirmación de Elmer (margen 4 m, aire
   0.10 m; `plan_piloto.md`, P1 paso 2).
 

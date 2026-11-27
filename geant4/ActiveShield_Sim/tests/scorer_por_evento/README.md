@@ -52,7 +52,10 @@ estas columnas:
   primario;
 - `S3_J3`, `S4_J4` y `vov`, la varianza relativa de la varianza de MCNP. El
   SE de la categoría se considera confiable con VOV < 0.1; detalle en
-  `docs/bitacora/metodo_autodiagnostico_incertidumbre.md`.
+  `docs/bitacora/metodo_autodiagnostico_incertidumbre.md`;
+- `S_DQ_J2`, la suma por evento de la energía depositada por la ponderada
+  con Q, igual en la fila sin Q y en la `_Q`: es la covarianza que pide el
+  SE del Q medio H/D (P0b).
 
 El checkpoint `-1` es la corrida completa. Los checkpoints cuentan los
 eventos con `event_id < M`, así que no dependen del reparto entre hilos. El
