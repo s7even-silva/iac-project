@@ -3,18 +3,28 @@
 corrida corta de Geant4 (~1–2 min).
 
 T4: el scorer por evento (/eventStats/*) da, por órgano, el mismo S1 que
-    ICRP110.out; M es igual al número de primarios; S1/S2 de cada categoría
+    ICRP110.out (la malla): 1e-6 en el total y 1e-3 en cada órgano con más
+    del 1% de la energía, porque la malla ubica en el voxel vecino algunos
+    pasos que empiezan en una frontera, y el scorer usa el voxel del paso;
+    M es igual al número de primarios; S1/S2 de cada categoría
     coinciden con los recalculados desde el archivo por evento (R12); los
     checkpoints son acumulados.
 T5: una magnitud que no es energía (trackLength) se vuelca en su unidad
     (mm), no dividida por joule.
-T13 (R2, Q(L)): la energía que ven los pasos en el fantoma es la de la malla
-    (1e-6 en la corrida; 1e-3 en cada órgano con más del 1% de la energía,
-    porque la malla ubica en el voxel vecino algunos pasos que empiezan en
-    una frontera); Q ≥ 1 en cada categoría; las filas *_Q coinciden con las
-    columnas _Q del archivo por evento, también la suma de D·H (S_DQ); el LET
-    de protones coincide con PSTAR (3%) y el de un alfa de 40 MeV es 4 veces
-    el de un protón de 10 MeV (3%); Q(L) da los valores de ICRP 60.
+T13 (R2, Q(L)): el espectro de LET suma la energía de cada órgano; Q ≥ 1 en
+    cada categoría; las filas *_Q coinciden con las columnas _Q del archivo
+    por evento, también la suma de D·H (S_DQ); el LET de protones coincide
+    con PSTAR (3%) y el de un alfa de 40 MeV es 4 veces el de un protón de
+    10 MeV (3%); Q(L) da los valores de ICRP 60.
+R10 (fantoma AF): una corrida corta con el fantoma femenino y su malla da la
+    misma energía por pasos que en la malla (1e-6) y por órgano que
+    ICRP110.out (1e-3), y la masa de cuerpo entero de AF (60 kg).
+R8: el archivo por evento trae la energía del primario: la fija en la
+    corrida de AM y, en la de AF, dentro del estrato de /gun/energyRangeMeV.
+R9: el binario imprime su commit y EventStats.tsv lleva la procedencia
+    (commit, lista de física, hilos, fuente y geometría).
+R3/R4: el desglose por origen y partícula suma la energía de cada órgano,
+    con y sin Q; sin bobinas, ningún depósito tiene origen «bobinas».
 
 Uso: python3 test_t4_t5.py [--build-dir build] (lo registra ctest como event_stats).
 """
@@ -95,6 +105,14 @@ def main():
         if proc.returncode != 0 or "G4Exception" in proc.stdout:
             fail("la corrida falló:\n"+proc.stdout[-3000:]+proc.stderr[-3000:])
 
+        lines = open(work/"EventStats.tsv").read().splitlines()
+        provenance = " ".join(l for l in lines if l.startswith("# procedencia"))
+        for expected in ("lista_fisica QGSP_INCLXX_HP", "hilos 2", "especie GCR_H fase min angular cosine",
+                         "energia fija:1778.28", "fantoma male/full", "casco_cm 0.001"):
+            if expected not in provenance:
+                fail(f"R9: falta «{expected}» en la procedencia de EventStats.tsv")
+        if "Git commit: " not in proc.stdout or "procedencia commit " not in provenance:
+            fail("R9: el binario no informa su commit")
         stats = rows_of(work/"EventStats.tsv")
         header = [l for l in open(work/"EventStats.tsv") if l.startswith("# events_total")]
         if not header or int(header[0].split()[2]) != N:
@@ -103,7 +121,7 @@ def main():
         if any(float(r["M"]) != N for r in final):
             fail("M final distinto del número de primarios")
 
-        # S1 por órgano frente a ICRP110.out (6 cifras significativas impresas).
+        # S1 por órgano frente a ICRP110.out (la malla; 6 cifras significativas impresas).
         out, section = {}, False
         for line in open(work/"ICRP110.out"):
             if line.startswith("OrganID"):
@@ -114,10 +132,16 @@ def main():
         organs = {int(r["id"]): float(r["S1_J"]) for r in final if r["kind"] == "organ"}
         if not organs:
             fail("ningún órgano con depósito; la prueba no ejercita el scorer")
+        total = sum(organs.values())
+        if not math.isclose(total, sum(out.values()), rel_tol=1e-5):
+            fail(f"energía total {total} frente a ICRP110.out {sum(out.values())}")
         for oid in set(organs) | {k for k, v in out.items() if v}:
             ref = out.get(oid, 0.0)
-            if not math.isclose(organs.get(oid, 0.0), ref, rel_tol=1e-5, abs_tol=1e-30):
+            if ref > 0.01*total and not math.isclose(organs.get(oid, 0.0), ref, rel_tol=1e-3):
                 fail(f"órgano {oid}: S1={organs.get(oid)} frente a ICRP110.out {ref}")
+        header = {l.split()[1]: l.split()[2] for l in open(work/"EventStats.tsv") if l.startswith("# step_vs_mesh")}
+        if not float(header["step_vs_mesh_rel_diff"]) < 1e-6:
+            fail(f"los pasos y la malla difieren en {header['step_vs_mesh_rel_diff']} en la corrida")
 
         cats = {r["id"]: r for r in final if r["kind"] == "category"}
         body = sum(v for k, v in organs.items() if k not in (0, 140))
@@ -163,16 +187,17 @@ def main():
             fail(f"T5: longitud de traza {length} mm fuera de rango (¿dividida por joule?)")
 
         ratio = check_quality_factor(work, stats, final, organs, cats, per)
-    print(f"OK T4/T5 y Q(L): {len(organs)} órganos, {cats['total_body']['n_nonzero']} eventos con depósito, "
+        check_origin(work, final)
+        if any(not math.isclose(float(e["E_primario_MeV"]), 1778.28, rel_tol=1e-9) for e in per):
+            fail("R8: la energía del primario no es la fija")
+    female = check_female(build)
+    print(f"OK T4/T5, Q(L) y AF ({female} eventos con depósito en AF): {len(organs)} órganos, "
+          f"{cats['total_body']['n_nonzero']} eventos con depósito, "
           f"H/D de cuerpo entero {ratio:.3f}")
 
 
 def check_quality_factor(work, stats, final, organs, cats, per):
     """T13 (R2). Devuelve H/D de cuerpo entero."""
-    header = {l.split()[1]: l.split()[2] for l in open(work/"EventStats.tsv") if l.startswith("# step_vs_mesh")}
-    diff = float(header["step_vs_mesh_rel_diff"])
-    if not diff < 1e-6:
-        fail(f"T13: los pasos y la malla difieren en {diff} en la corrida")
     cats_q = {r["id"]: r for r in final if r["kind"] == "category_Q"}
     if set(cats_q) != set(cats):
         fail("T13: faltan filas category_Q")
@@ -215,11 +240,75 @@ def check_quality_factor(work, stats, final, organs, cats, per):
             without_let += float(r["edep_J"])
     total = sum(per_organ.values())
     for oid in set(per_organ) | set(organs):
-        if organs.get(oid, 0.0) > 0.01*total and not math.isclose(per_organ.get(oid, 0.0), organs[oid], rel_tol=1e-3):
-            fail(f"T13: el órgano {oid} recibe {per_organ.get(oid, 0.0)} J por pasos y {organs[oid]} J en la malla")
+        if not math.isclose(per_organ.get(oid, 0.0), organs.get(oid, 0.0), rel_tol=1e-9, abs_tol=1e-300):
+            fail(f"T13: el espectro de LET del órgano {oid} no suma su energía")
     if not without_let < 0.05*total:
         fail(f"T13: {without_let/total:.1%} de la energía sin LET")
     return float(cats_q["total_body"]["S1_J"])/float(cats["total_body"]["S1_J"])
+
+
+def check_origin(work, final):
+    """R3/R4: EventStatsOrigen.tsv reparte, sin perder nada, la energía de cada órgano."""
+    rows = rows_of(work/"EventStatsOrigen.tsv")
+    for kind, column in (("organ", "edep_J"), ("organ_Q", "edep_Q_J")):
+        expected = {int(r["id"]): float(r["S1_J"]) for r in final if r["kind"] == kind}
+        got = {}
+        for r in rows:
+            got[int(r["organ"])] = got.get(int(r["organ"]), 0.0) + float(r[column])
+        for oid in set(expected) | set(got):
+            if not math.isclose(got.get(oid, 0.0), expected.get(oid, 0.0), rel_tol=1e-9, abs_tol=1e-300):
+                fail(f"R3/R4: el órgano {oid} no suma su energía ({kind}) por origen")
+    origins = {r["origen"] for r in rows}
+    if "bobinas" in origins or "primario" not in origins:
+        fail(f"R3/R4: orígenes inesperados sin bobinas: {sorted(origins)}")
+
+
+def check_female(build):
+    """R10: el scorer con el fantoma AF (otra grilla de voxels y otras masas)."""
+    macro = MACRO.replace("male", "female").replace("/run/beamOn 3000", "/run/beamOn 1000")
+    macro = macro.replace("/gun/fixedEnergyMeV 1778.28", "/gun/energyRangeMeV 1000 3000")
+    macro = macro.replace("/score/mesh/boxSize 271.399 135.6995 888. mm", "/score/mesh/boxSize 265.3625 121.5875 842.16 mm")
+    macro = macro.replace("/score/mesh/nBin 254 127 222", "/score/mesh/nBin 299 137 348")
+    if "female" not in macro or "348" not in macro or "energyRangeMeV" not in macro:
+        fail("R10: no se pudo armar el macro de AF")
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for name in ("ICRPdata", "data"):
+            (work/name).symlink_to(build/name)
+        subprocess.run([sys.executable, str(PROJECT/"scripts"/"write_event_categories.py"),
+                        str(work/"event_categories.txt"), "--icrp-data-dir", str(build/"ICRPdata"), "--sex", "female"],
+                       check=True, capture_output=True)
+        masses = {r["categoria"]: float(r["masa_kg"])
+                  for r in csv.DictReader(open(work/"event_categories.masses.tsv"), delimiter="\t")}
+        if not math.isclose(masses["total_body"], 60.0, rel_tol=0.01):
+            fail(f"R10: masa de cuerpo entero de AF {masses['total_body']} kg")
+        (work/"t.mac").write_text(macro)
+        proc = subprocess.run([str(build/"ICRP110phantoms"), "t.mac"], cwd=work, capture_output=True, text=True)
+        if proc.returncode != 0 or "G4Exception" in proc.stdout:
+            fail("R10: la corrida de AF falló:\n"+proc.stdout[-3000:]+proc.stderr[-3000:])
+        header = {l.split()[1]: l.split()[2] for l in open(work/"EventStats.tsv") if l.startswith("# step_vs_mesh")}
+        if not float(header["step_vs_mesh_rel_diff"]) < 1e-6:
+            fail(f"R10: en AF los pasos y la malla difieren en {header['step_vs_mesh_rel_diff']}")
+        final = [r for r in rows_of(work/"EventStats.tsv") if r["checkpoint"] == "-1"]
+        organs = {int(r["id"]): float(r["S1_J"]) for r in final if r["kind"] == "organ"}
+        out, section = {}, False
+        for line in open(work/"ICRP110.out"):
+            if line.startswith("OrganID"):
+                section = True
+            elif section and "|" in line:
+                oid, rest = line.split("|", 1)
+                out[int(oid)] = float(rest.split()[0])
+        total = sum(organs.values())
+        for oid, ref in out.items():
+            if ref > 0.01*total and not math.isclose(organs.get(oid, 0.0), ref, rel_tol=1e-3):
+                fail(f"R10: órgano {oid} de AF: S1={organs.get(oid)} frente a ICRP110.out {ref}")
+        energies = [float(e["E_primario_MeV"]) for e in rows_of(work/"EventCategories.tsv")]
+        if not energies or min(energies) < 1000 or max(energies) > 3000 or max(energies)-min(energies) < 100:
+            fail(f"R8: energías del primario fuera del estrato 1000-3000 MeV: {min(energies)}–{max(energies)}")
+        body = next(r for r in final if r["kind"] == "category" and r["id"] == "total_body")
+        if not float(body["n_nonzero"]) > 0:
+            fail("R10: ningún evento con depósito en AF")
+        return int(float(body["n_nonzero"]))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,8 @@
 #include "EventStatsRunAction.hh"
+#include "GitCommit.hh"
+#include "ICRP110PhantomConstruction.hh"
+#include "ICRP110PhantomPrimaryGeneratorAction.hh"
+#include "PhysicsListName.hh"
 #include "QualityFactor.hh"
 
 #include "G4Alpha.hh"
@@ -10,9 +14,12 @@
 #include "G4LogicalVolumeStore.hh"
 #include "G4Material.hh"
 #include "G4ParticleDefinition.hh"
+#include "G4PrimaryParticle.hh"
+#include "G4PrimaryVertex.hh"
 #include "G4Proton.hh"
 #include "G4RunManager.hh"
 #include "G4Step.hh"
+#include "G4Track.hh"
 #include "G4TransportationProcessType.hh"
 #include "G4VPhysicalVolume.hh"
 #include "G4VProcess.hh"
@@ -21,6 +28,7 @@
 #include "G4SystemOfUnits.hh"
 #include "G4THitsMap.hh"
 #include "G4Threading.hh"
+#include "G4Version.hh"
 
 #include <algorithm>
 #include <cmath>
@@ -52,6 +60,29 @@ constexpr G4int kLetSlots = kLetLogBins + 3;
 constexpr G4double kLetLow = 0.1, kLetHigh = 1000.;  // keV/um
 
 G4double LetEdge(G4int k) { return kLetLow * std::pow(kLetHigh / kLetLow, G4double(k) / kLetLogBins); }
+
+// R4: donde nacio lo que llevo la energia al fantoma. Una traza que nace en el
+// fantoma hereda el origen de su madre; el primario es «primario».
+enum Origin { kPrimary, kVacuum, kHull, kPassive, kCabin, kCoils, kPhantom, kOrigins = kPhantom };
+const char* const kOriginNames[] = {"primario", "vacio", "casco", "capa_pasiva", "cabina", "bobinas"};
+
+// R3: tipo de particula que deposita.
+enum ParticleClass { kProton, kIonZ1, kHelium, kHeavyIon, kElectron, kOtherCharged, kNeutral, kClasses };
+const char* const kClassNames[] = {"proton", "deuteron_triton", "helio", "ion_Z>2", "electron_positron",
+                                   "otra_cargada", "neutra"};
+
+G4int ClassOf(const G4ParticleDefinition* particle)
+{
+  const G4int pdg = particle->GetPDGEncoding();
+  if (particle->GetPDGCharge() == 0.) return kNeutral;
+  if (pdg == 2212) return kProton;
+  if (std::abs(pdg) == 11) return kElectron;
+  if (pdg >= 1000000000) {  // nucleos: 10LZZZAAAI
+    const G4int z = (pdg / 10000) % 1000;
+    return z <= 1 ? kIonZ1 : z == 2 ? kHelium : kHeavyIon;
+  }
+  return kOtherCharged;
+}
 
 std::size_t LetSlot(G4double let)
 {
@@ -291,9 +322,13 @@ EventStatsRun::EventStatsRun(const EventStatsConfig& config)
   fEventCategory.assign(nCategories, 0.);
   fEventCategoryQ.assign(nCategories, 0.);
   fLet.assign(static_cast<std::size_t>(fTables->nOrgans) * kLetSlots, 0.);
+  fOrigin.assign(static_cast<std::size_t>(fTables->nOrgans) * kOrigins * kClasses * 2, 0.);
   // Los voxels del fantoma (G4PVParameterised "phantom", ICRP110PhantomConstruction).
   fVoxelVolume = G4LogicalVolumeStore::GetInstance()->GetVolume("phantom", false);
   if (!fVoxelVolume) Fail("No existe el volumen logico 'phantom' (voxels del fantoma)");
+  if (const auto* generator = dynamic_cast<const ICRP110PhantomPrimaryGeneratorAction*>(
+        G4RunManager::GetRunManager()->GetUserPrimaryGeneratorAction()))
+    fSource = generator->Describe();
   gCurrentRun = this;
 }
 
@@ -310,12 +345,11 @@ std::size_t EventStatsRun::SegmentOf(G4long eventId) const
   return static_cast<std::size_t>(std::upper_bound(c.begin(), c.end(), eventId) - c.begin());
 }
 
-G4bool EventStatsRun::Accumulate(std::vector<G4int>& touched, std::vector<G4double>& perOrgan,
-                                 EventStatsAccumulator& organs, std::vector<G4double>& perCategory,
-                                 G4long eventId)
+G4bool EventStatsRun::Accumulate(std::vector<G4double>& perOrgan, EventStatsAccumulator& organs,
+                                 std::vector<G4double>& perCategory, G4long eventId)
 {
   G4bool anyCategory = false;
-  for (G4int organ : touched) {
+  for (G4int organ : fTouched) {
     const G4double e = perOrgan[organ];
     if (e != 0.) organs.Add(organ, e, eventId);
     for (const auto& [category, weight] : fTables->categoriesOfOrgan[organ]) {
@@ -324,7 +358,6 @@ G4bool EventStatsRun::Accumulate(std::vector<G4int>& touched, std::vector<G4doub
     }
     perOrgan[organ] = 0.;
   }
-  touched.clear();
   return anyCategory;
 }
 
@@ -335,31 +368,25 @@ void EventStatsRun::RecordEvent(const G4Event* event)
   const std::size_t segment = SegmentOf(eventId);
   for (auto* accs : {&fOrgans, &fCategories, &fOrgansQ, &fCategoriesQ}) (*accs)[segment].nEvents += 1;
 
+  // La malla de scoring, si existe, solo se compara con los pasos (en toda la corrida).
   auto* hce = event->GetHCofThisEvent();
-  if (hce && fCollectionId < 0) {
-    fCollectionId = G4SDManager::GetSDMpointer()->GetCollectionID(fConfig.collection);
-    if (fCollectionId < 0) Fail("No existe la coleccion " + fConfig.collection);
-    // La malla tiene que ser la del fantoma (mismo supuesto que el writer).
-  }
-  if (auto* hits = hce ? dynamic_cast<G4THitsMap<G4double>*>(hce->GetHC(fCollectionId)) : nullptr) {
-    const auto& organOf = fTables->organOfMeshIndex;
-    for (const auto& [index, value] : *hits->GetMap()) {
-      if (index < 0 || static_cast<std::size_t>(index) >= organOf.size())
-        Fail("Indice de malla fuera del fantoma: la malla no coincide con los voxels");
-      const G4int organ = organOf[index];
-      if (fEventOrgan[organ] == 0.) fTouched.push_back(organ);
-      fEventOrgan[organ] += *value / joule;
-    }
+  if (hce && fCollectionId == -2) fCollectionId = G4SDManager::GetSDMpointer()->GetCollectionID(fConfig.collection);
+  if (auto* hits = hce && fCollectionId >= 0 ? dynamic_cast<G4THitsMap<G4double>*>(hce->GetHC(fCollectionId))
+                                             : nullptr) {
+    fMeshSeen = true;
+    for (const auto& [index, value] : *hits->GetMap()) fMeshEnergy += *value / joule;
   }
 
-  for (G4int organ : fTouchedQ) {
+  for (G4int organ : fTouched) {
     const G4double dq = fEventOrgan[organ] * fEventOrganQ[organ];
     fOrgans[segment].sdq[organ] += dq;
     fOrgansQ[segment].sdq[organ] += dq;
   }
-  const G4bool any = Accumulate(fTouched, fEventOrgan, fOrgans[segment], fEventCategory, eventId);
-  const G4bool anyQ = Accumulate(fTouchedQ, fEventOrganQ, fOrgansQ[segment], fEventCategoryQ, eventId);
-  if (!any && !anyQ) return;
+  const G4bool any = Accumulate(fEventOrgan, fOrgans[segment], fEventCategory, eventId);
+  Accumulate(fEventOrganQ, fOrgansQ[segment], fEventCategoryQ, eventId);
+  fTouched.clear();
+  fOriginOfTrack.clear();
+  if (!any) return;
   for (std::size_t c = 0; c < fEventCategory.size(); ++c) {
     if (fEventCategory[c] != 0.) fCategories[segment].Add(c, fEventCategory[c], eventId);
     if (fEventCategoryQ[c] != 0.) fCategoriesQ[segment].Add(c, fEventCategoryQ[c], eventId);
@@ -368,8 +395,12 @@ void EventStatsRun::RecordEvent(const G4Event* event)
     fCategoriesQ[segment].sdq[c] += dq;
   }
   if (!fConfig.perEventFile.empty()) {
+    // R8: energia cinetica del primario, para analizar la respuesta dentro de un estrato.
+    const G4PrimaryVertex* vertex = event->GetPrimaryVertex(0);
+    const G4PrimaryParticle* primary = vertex ? vertex->GetPrimary(0) : nullptr;
     std::vector<G4double> row(fEventCategory);
     row.insert(row.end(), fEventCategoryQ.begin(), fEventCategoryQ.end());
+    row.push_back(primary ? primary->GetKineticEnergy() / MeV : std::numeric_limits<G4double>::quiet_NaN());
     fPerEvent.emplace_back(eventId, std::move(row));
   }
   std::fill(fEventCategory.begin(), fEventCategory.end(), 0.);
@@ -386,6 +417,10 @@ void EventStatsRun::Merge(const G4Run* run)
     fCategoriesQ[s].Merge(other->fCategoriesQ[s]);
   }
   for (std::size_t i = 0; i < fLet.size(); ++i) fLet[i] += other->fLet[i];
+  for (std::size_t i = 0; i < fOrigin.size(); ++i) fOrigin[i] += other->fOrigin[i];
+  fMeshEnergy += other->fMeshEnergy;
+  if (fSource.empty()) fSource = other->fSource;
+  fMeshSeen = fMeshSeen || other->fMeshSeen;
   fPerEvent.insert(fPerEvent.end(), other->fPerEvent.begin(), other->fPerEvent.end());
   fTruncatedTracks += other->fTruncatedTracks;
   fTruncatedPrimaries += other->fTruncatedPrimaries;
@@ -404,7 +439,7 @@ void EventStatsRun::AddStep(const G4Step* step)
     fTruncatedEnergy += pre->GetKineticEnergy();
   }
 
-  // R2: energia depositada en un voxel del fantoma, ponderada con Q(L).
+  // Energia depositada en un voxel del fantoma (R1, R10) y ponderada con Q(L) (R2).
   const G4double deposit = step->GetTotalEnergyDeposit();
   if (deposit <= 0. || pre->GetPhysicalVolume()->GetLogicalVolume() != fVoxelVolume) return;
   // Voxel: copia del parametrizado en z, replicas en x (madre) y en y (abuela).
@@ -434,14 +469,55 @@ void EventStatsRun::AddStep(const G4Step* step)
     }
   }
   const G4double energy = deposit * pre->GetWeight() / joule;
-  if (fEventOrganQ[organ] == 0.) fTouchedQ.push_back(organ);
+  if (fEventOrgan[organ] == 0.) fTouched.push_back(organ);
+  fEventOrgan[organ] += energy;
   fEventOrganQ[organ] += q * energy;
   fLet[static_cast<std::size_t>(organ) * kLetSlots + LetSlot(let)] += energy;
+  const auto origin = fOriginOfTrack.find(step->GetTrack()->GetTrackID());
+  const std::size_t k = ((static_cast<std::size_t>(organ) * kOrigins
+                          + (origin != fOriginOfTrack.end() ? origin->second : kPrimary)) * kClasses
+                         + ClassOf(particle)) * 2;
+  fOrigin[k] += energy;
+  fOrigin[k + 1] += q * energy;
 }
 
 void EventStatsSteppingAction::UserSteppingAction(const G4Step* step)
 {
   if (auto* run = EventStatsRun::Current()) run->AddStep(step);
+}
+
+G4int EventStatsRun::RegionOf(const G4LogicalVolume* volume)
+{
+  auto [it, inserted] = fRegionOfVolume.try_emplace(volume, kCoils);
+  if (inserted && volume) {
+    const G4String& name = volume->GetName();
+    // Nombres de ICRP110PhantomConstruction; lo que no es nave ni fantoma son las bobinas importadas.
+    if (name == "logicalWorld" || name == "MagnetEnvelope") it->second = kVacuum;
+    else if (name == "ShipHull") it->second = kHull;
+    else if (name.rfind("PassiveLayer_", 0) == 0) it->second = kPassive;
+    else if (name == "ShipInterior") it->second = kCabin;
+    else if (name == "phantomContainer" || name == "RepY" || name == "RepX" || name == "phantom")
+      it->second = kPhantom;
+  }
+  return it->second;
+}
+
+void EventStatsRun::StartTrack(const G4Track* track)
+{
+  G4int origin = kPrimary;
+  if (track->GetParentID() != 0) {
+    origin = RegionOf(track->GetVolume() ? track->GetVolume()->GetLogicalVolume() : nullptr);
+    if (origin == kPhantom) {
+      const auto parent = fOriginOfTrack.find(track->GetParentID());
+      origin = parent != fOriginOfTrack.end() ? parent->second : kPrimary;
+    }
+  }
+  fOriginOfTrack[track->GetTrackID()] = origin;
+}
+
+void EventStatsTrackingAction::PreUserTrackingAction(const G4Track* track)
+{
+  if (auto* run = EventStatsRun::Current()) run->StartTrack(track);
 }
 
 void EventStatsRun::Write() const
@@ -450,6 +526,7 @@ void EventStatsRun::Write() const
   if (!out) Fail("No se pudo escribir " + fConfig.output);
   out << std::setprecision(17);
   out << "# EventStats v2: una fila por (checkpoint, organo|categoria); valores en J por evento.\n"
+      << "# Energia de los pasos dentro de los voxels del fantoma (desde el 2026-11-26).\n"
       << "# kind organ|category: energia depositada; organ_Q|category_Q: energia ponderada con\n"
       << "#   Q(L) de ICRP 60, L = LET no restringido en agua (dividida por la masa da Sv).\n"
       << "# M = eventos con event_id < checkpoint (incluye los que no depositan).\n"
@@ -459,13 +536,17 @@ void EventStatsRun::Write() const
       << "# S_DQ_J2 = suma por evento de (energia depositada)*(energia ponderada con Q), igual en\n"
       << "#   la fila sin Q y en la _Q: da la covarianza para el SE de H/D.\n"
       << "# events_total " << GetNumberOfEvent() << "\n"
-      << "# collection " << fConfig.collection << "\n"
+      << "# collection " << fConfig.collection << " (malla: solo para comparar con los pasos)\n"
       << "# truncated_tracks " << fTruncatedTracks << " truncated_primaries " << fTruncatedPrimaries
       << " truncated_kinetic_energy_MeV " << fTruncatedEnergy / MeV << "\n"
       << "# category_file " << (fConfig.categoryFile.empty() ? "-" : fConfig.categoryFile) << "\n"
       << "# step_vs_mesh_rel_diff " << StepVsMeshDifference()
       << " (energia de los pasos en el fantoma frente a la malla, corrida entera)\n"
-      << "# let_file " << fConfig.letOutput << "\n"
+      << "# let_file " << fConfig.letOutput << " origin_file " << fConfig.originOutput << "\n"
+      << "# procedencia commit " << ICRP_GIT_COMMIT << " geant4 " << G4VERSION_NUMBER << " lista_fisica "
+      << PhysicsListName() << " hilos " << G4Threading::GetNumberOfRunningWorkerThreads() << "\n"
+      << "# procedencia fuente " << (fSource.empty() ? "-" : fSource) << "\n"
+      << "# procedencia geometria " << Geometry() << "\n"
       << "checkpoint\tM\tkind\tid\tS1_J\tS2_J2\tn_nonzero\tmax_J\tmax_event_id\tmean_J\tse_mean_J\tS3_J3\tS4_J4\tvov"
          "\tS_DQ_J2\n";
   std::vector<G4long> labels(fConfig.checkpoints.begin(), fConfig.checkpoints.end());
@@ -515,16 +596,17 @@ void EventStatsRun::Write() const
       row(labels[s], m, "category_Q", fTables->categoryNames[i], categoriesQ, i);
   }
   WriteLet();
+  WriteOrigin();
 
   if (fConfig.perEventFile.empty()) return;
   std::ofstream per(fConfig.perEventFile);
   if (!per) Fail("No se pudo escribir " + fConfig.perEventFile);
   per << std::setprecision(17) << "# events_total " << GetNumberOfEvent()
       << " (los eventos sin deposito en ninguna categoria no aparecen; <categoria>_Q: energia"
-         " ponderada con Q(L), R2)\nevent_id";
+         " ponderada con Q(L), R2; E_primario_MeV: energia cinetica total del primario, R8)\nevent_id";
   for (const auto& name : fTables->categoryNames) per << '\t' << name;
   for (const auto& name : fTables->categoryNames) per << '\t' << name << "_Q";
-  per << '\n';
+  per << "\tE_primario_MeV\n";
   auto rows = fPerEvent;
   std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
   for (const auto& [eventId, values] : rows) {
@@ -534,17 +616,23 @@ void EventStatsRun::Write() const
   }
 }
 
+G4String EventStatsRun::Geometry() const
+{
+  const auto* detector = dynamic_cast<const ICRP110PhantomConstruction*>(
+    G4RunManager::GetRunManager()->GetUserDetectorConstruction());
+  return detector ? detector->Describe() : G4String("-");
+}
+
 // Los pasos y la malla ven la misma energia en el fantoma. Por organo difieren
 // en ~1e-4: en algunos pasos que empiezan en una frontera entre voxels, la
 // malla (mundo paralelo) ubica el punto en el voxel vecino; los pasos usan el
-// voxel donde ocurrio el paso.
+// voxel donde ocurrio el paso. NaN si no hay malla.
 G4double EventStatsRun::StepVsMeshDifference() const
 {
-  G4double mesh = 0., steps = 0.;
-  for (const auto& acc : fOrgans)
-    for (G4double s1 : acc.s1) mesh += s1;
+  if (!fMeshSeen) return std::numeric_limits<G4double>::quiet_NaN();
+  G4double steps = 0.;
   for (G4double e : fLet) steps += e;
-  return mesh > 0. || steps > 0. ? std::abs(steps - mesh) / std::max(steps, mesh) : 0.;
+  return fMeshEnergy > 0. || steps > 0. ? std::abs(steps - fMeshEnergy) / std::max(steps, fMeshEnergy) : 0.;
 }
 
 void EventStatsRun::WriteLet() const
@@ -578,6 +666,26 @@ void EventStatsRun::WriteLet() const
     }
 }
 
+void EventStatsRun::WriteOrigin() const
+{
+  std::ofstream out(fConfig.originOutput);
+  if (!out) Fail("No se pudo escribir " + fConfig.originOutput);
+  out << std::setprecision(17)
+      << "# EventStats origen v1 (R3/R4): energia de cada organo (J, corrida entera) por origen y por tipo\n"
+      << "# de particula que deposita; edep_Q_J, ponderada con Q(L). Origen: donde nacio lo que llevo la\n"
+      << "# energia al fantoma (una traza que nace en el fantoma hereda el de su madre); bobinas = todo\n"
+      << "# volumen que no es nave ni fantoma.\n"
+      << "organ\torigen\tparticula\tedep_J\tedep_Q_J\n";
+  for (G4int organ = 0; organ < fTables->nOrgans; ++organ)
+    for (G4int origin = 0; origin < kOrigins; ++origin)
+      for (G4int kind = 0; kind < kClasses; ++kind) {
+        const std::size_t k = ((static_cast<std::size_t>(organ) * kOrigins + origin) * kClasses + kind) * 2;
+        if (fOrigin[k] == 0.) continue;
+        out << organ << '\t' << kOriginNames[origin] << '\t' << kClassNames[kind] << '\t' << fOrigin[k] << '\t'
+            << fOrigin[k + 1] << '\n';
+      }
+}
+
 EventStatsRunAction::EventStatsRunAction()
 {
   fMessenger = new G4GenericMessenger(this, "/eventStats/", "Scorer por evento (R1)");
@@ -593,6 +701,8 @@ EventStatsRunAction::EventStatsRunAction()
                               "Archivo con los totales por evento de las categorias (R12)");
   fMessenger->DeclareProperty("letOutput", fConfig.letOutput,
                               "Archivo TSV con la energia de cada organo en bins de LET (R2)");
+  fMessenger->DeclareProperty("originOutput", fConfig.originOutput,
+                              "Archivo TSV con la energia de cada organo por origen y particula (R3/R4)");
   fMessenger->DeclareMethod("checkpoints", &EventStatsRunAction::SetCheckpoints,
                             "Lista de M acumulados separados por comas (p. ej. 2500,5000,10000)");
 }

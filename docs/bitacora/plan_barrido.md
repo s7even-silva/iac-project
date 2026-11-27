@@ -266,6 +266,13 @@ rechaza con 422 los resultados que no la traigan o que no coincidan:
 - physics list, sexo, M y semillas;
 - número de hilos y versión de Geant4.
 
+Desde el 2026-11-26 el binario ya la escribe (commit en `run.log`; commit,
+Geant4, lista de física, hilos, fuente y geometría en las líneas
+`# procedencia` de `EventStats.tsv`), y los scripts de los pilotos agregan
+`procedencia.json` con los sha256 del binario, del mapa, del GDML, de las
+categorías y del macro (`scripts/procedencia.py`). Las semillas y M están en
+el macro. Falta el rechazo en el coordinator (T9).
+
 **Worker:** imagen nueva construida desde el commit congelado. Los workers
 con código viejo deben fallar de forma explícita (el macro trae comandos
 nuevos).
@@ -295,7 +302,8 @@ nuevos).
 | T10 | Mismos primarios por event_id con CRN; reproducibilidad con binario/entorno/RNG fijados y tolerancia documentada para reducciones flotantes MT | Reproducibilidad |
 | T11 | Tabla de w_T: la suma da 1 y los órganos coinciden con la lista de ICRP 103 | Dosis efectiva |
 | T12 | Perfil temporal de SEP: Σ_k Φ(E, t_k)·Δt reproduce la fluencia del evento usada en la sección 2, y la dosis acumulada final iguala a D_s del evento completo | Post-proceso temporal (sección 10) |
-| T13 | Q(L): la energía de los pasos en el fantoma es la de la malla; Q ≥ 1; filas `_Q` iguales al archivo por evento; LET de protones frente a PSTAR (3%); valores de Q(L) de ICRP 60 | Dosis equivalente (R2). **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`) |
+| T13 | Q(L): Q ≥ 1; filas `_Q` y `S_DQ` iguales al archivo por evento; LET de protones frente a PSTAR (3%); valores de Q(L) de ICRP 60 | Dosis equivalente (R2). **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`) |
+| T14 | Scorer v2: energía de los pasos frente a la malla, también con el fantoma AF (R10); estrato de energía (R8, ctest `spectrum_sampler` y la corrida de AF); desglose por origen que suma la energía de cada órgano (R3/R4); procedencia en la cabecera (R9) | Asignación de órganos en AM y AF, estratos de P4, procedencia. **Implementado:** mismo test y `tests/test_spectrum_sampler.cc` |
 
 ## 9. Parámetros pendientes
 

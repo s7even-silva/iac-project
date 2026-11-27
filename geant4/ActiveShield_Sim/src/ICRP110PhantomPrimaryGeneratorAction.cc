@@ -36,6 +36,7 @@
 #include "G4IonTable.hh"
 #include "G4SystemOfUnits.hh"
 #include "Randomize.hh"
+#include <sstream>
 #include "G4RunManager.hh"
 
 ICRP110PhantomPrimaryGeneratorAction::ICRP110PhantomPrimaryGeneratorAction()
@@ -99,25 +100,32 @@ void ICRP110PhantomPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
   G4IonTable* ionTable = table->GetIonTable();
 
   G4ParticleDefinition* particle = nullptr;
-  G4double kineticEnergy = 0.0;
+  SpectrumSampler* sampler = nullptr;
+  G4int nucleons = 1;  // la energia de los espectros de GCR es por nucleon
   const G4bool isMin = (fPhase == "min");
 
   if (fSpecies == "GCR_He") {
     particle = ionTable->GetIon(2, 4, 0.0); // alpha: Z=2, A=4
-    SpectrumSampler* sampler = isMin ? fGCR_He_min : fGCR_He_max;
-    G4double keMeVPerNucleon = (fFixedEnergy >= 0.) ? fFixedEnergy : sampler->SampleEnergy();
-    kineticEnergy = keMeVPerNucleon * 4 * MeV;
+    sampler = isMin ? fGCR_He_min : fGCR_He_max;
+    nucleons = 4;
   } else if (fSpecies == "SEP_p") {
     particle = table->FindParticle("proton");
-    SpectrumSampler* sampler = isMin ? fSEP_p_min : fSEP_p_max;
-    G4double keMeV = (fFixedEnergy >= 0.) ? fFixedEnergy : sampler->SampleEnergy();
-    kineticEnergy = keMeV * MeV;
+    sampler = isMin ? fSEP_p_min : fSEP_p_max;
   } else { // "GCR_H", default
     particle = table->FindParticle("proton");
-    SpectrumSampler* sampler = isMin ? fGCR_H_min : fGCR_H_max;
-    G4double keMeV = (fFixedEnergy >= 0.) ? fFixedEnergy : sampler->SampleEnergy();
-    kineticEnergy = keMeV * MeV;
+    sampler = isMin ? fGCR_H_min : fGCR_H_max;
   }
+  const G4bool ranged = fRangeHigh > fRangeLow;
+  if (ranged && fFixedEnergy >= 0.)
+    G4Exception("ICRP110PhantomPrimaryGeneratorAction", "EnergyMode", FatalException,
+                "/gun/fixedEnergyMeV y /gun/energyRangeMeV son excluyentes");
+  const G4double energy = fFixedEnergy >= 0. ? fFixedEnergy
+                        : ranged ? sampler->SampleEnergyBetween(fRangeLow, fRangeHigh)
+                                 : sampler->SampleEnergy();
+  if (energy < 0.)
+    G4Exception("ICRP110PhantomPrimaryGeneratorAction", "EnergyRange", FatalException,
+                "/gun/energyRangeMeV fuera del espectro de la especie y fase, o sin flujo");
+  const G4double kineticEnergy = energy * nucleons * MeV;
 
   fGun->SetParticleDefinition(particle);
   fGun->SetParticlePosition(pos);
@@ -134,4 +142,15 @@ G4double ICRP110PhantomPrimaryGeneratorAction::GetIntegratedFlux() const
   if (fSpecies == "GCR_He") return (isMin ? fGCR_He_min : fGCR_He_max)->GetIntegratedFlux();
   if (fSpecies == "SEP_p")  return (isMin ? fSEP_p_min  : fSEP_p_max)->GetIntegratedFlux();
   return 0.0;
+}
+
+G4String ICRP110PhantomPrimaryGeneratorAction::Describe() const
+{
+  std::ostringstream out;
+  out << "especie " << fSpecies << " fase " << fPhase << " angular " << fAngular << " energia ";
+  if (fFixedEnergy >= 0.) out << "fija:" << fFixedEnergy;
+  else if (fRangeHigh > fRangeLow) out << "rango:" << fRangeLow << "-" << fRangeHigh;
+  else out << "espectro";
+  out << (fSpecies == "SEP_p" ? " (MeV)" : " (MeV/n)");
+  return out.str();
 }

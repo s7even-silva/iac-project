@@ -84,4 +84,5 @@ SetUserAction(new ICRP110PhantomPrimaryGeneratorAction);
 SetUserAction(new DiagnosticEventAction);
 SetUserAction(new EventStatsRunAction);
 SetUserAction(new EventStatsSteppingAction);
+SetUserAction(new EventStatsTrackingAction);
 }  

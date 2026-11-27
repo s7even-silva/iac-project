@@ -38,12 +38,15 @@
 #include "ICRP110UserScoreWriter.hh"
 #include "ICRP110PhantomVisAction.hh"
 #include "G4PhysListFactory.hh"
-#include <cstdlib>
+#include "GitCommit.hh"
+#include "PhysicsListName.hh"
 #include "G4StepLimiterPhysics.hh"
 #include "G4RunManagerFactory.hh"
 
 int main(int argc,char** argv)
 {
+ // Procedencia (R9): los scripts comparan este commit con el del repositorio.
+ G4cout << "Git commit: " << ICRP_GIT_COMMIT << G4endl;
  auto* runManager = G4RunManagerFactory::CreateRunManager();
  G4int nThreads = 4;
  runManager->SetNumberOfThreads(nThreads);
@@ -69,8 +72,7 @@ int main(int argc,char** argv)
   // sensibilidad; los scripts de los pilotos comprueban en run.log que se
   // usó la de design_parameters.py (PHYSICS_LIST).
   G4PhysListFactory physListFactory;
-  const char* physListEnv = std::getenv("PHYSLIST");
-  const G4String physListName = physListEnv ? physListEnv : "QGSP_INCLXX_HP";
+  const G4String physListName = PhysicsListName();
   auto* physicsList = physListFactory.GetReferencePhysList(physListName);
   if (!physicsList) G4Exception("main", "UnknownPhysList", FatalException, "PHYSLIST no es una lista de referencia");
   G4cout << "Physics list: " << physListName << G4endl;

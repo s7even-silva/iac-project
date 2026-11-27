@@ -78,6 +78,11 @@ class ICRP110PhantomConstruction : public G4VUserDetectorConstruction
      // criterio que GCR_SEP_Sim::DetectorConstruction::GetSourceSphereRadius,
      // adaptado de esfera a cilindro. Ver ICRP110PhantomPrimaryGeneratorAction.
      G4double GetSourceSphereRadius() const;
+     // Limite de longitud de traza en MagnetEnvelope: el fijado o 3 diametros
+     // de la esfera fuente.
+     G4double GetEnvelopeMaxTrackLength() const;
+     // Procedencia (R9): fantoma, nave, fuente, bobinas y campo de la corrida.
+     G4String Describe() const;
 
  private:
   void ReadPhantomData(const G4String& sex, const G4String& section);

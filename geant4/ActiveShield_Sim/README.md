@@ -33,6 +33,18 @@ Correcciones de esta revisión local:
   [metodo_autodiagnostico_incertidumbre.md](../../docs/bitacora/metodo_autodiagnostico_incertidumbre.md).
   Requiere el binario actual. No es el default, porque los workers del
   coordinator todavía corren el anterior.
+- **Scorer v2 (2026-11-26).** La energía sale de los pasos dentro de los
+  voxels del fantoma, con el órgano del voxel donde ocurre cada paso: ya no
+  depende de una malla alineada con el fantoma y vale igual para AM y AF
+  (R10). La malla `PhantomMesh`, si está definida, solo se compara con los
+  pasos. Para AF: `/phantom/setPhantomSex female`, `/eventStats/phantomSex
+  female` y las categorías de `write_event_categories.py --sex female`.
+  Además: procedencia en la cabecera de `EventStats.tsv` y el commit del
+  binario en `run.log` (R9; los scripts de los pilotos escriben
+  `procedencia.json` con los sha256 del binario y de las entradas, y avisan
+  si el binario es de otro commit que el repositorio), y la energía de cada
+  órgano por origen y por tipo de partícula (R3/R4,
+  `/eventStats/originOutput`).
 - **Dosis equivalente con Q(L) (R2, 2026-11-26).** El mismo scorer pondera
   cada depósito en el fantoma con el Q(L) de ICRP 60, con el LET no
   restringido en agua de la partícula que deposita: filas `organ_Q` y
@@ -261,11 +273,18 @@ OLTARIS (`data/sources/oltaris/`, copiados a `build/data/` por CMake) con
 /gun/species GCR_H|GCR_He|SEP_p
 /gun/phase max|min
 /gun/fixedEnergyMeV <valor>   # opcional -- MeV/amu (GCR_H|GCR_He) o MeV (SEP_p)
+/gun/energyRangeMeV <low> <high>   # opcional (R8) -- mismas unidades; excluyente con el anterior
 /gun/angularDistribution radial|cosine   # default radial (histórico)
 ```
 
 - `fixedEnergyMeV` fuerza una energía monoenergética: el barrido usa
   **bins de energía + reponderación**, no muestreo continuo.
+- `energyRangeMeV` (R8, 2026-11-26) muestrea la energía de cada primario
+  del espectro de la especie y fase, restringido al rango: es el estrato de
+  la referencia de P4. La densidad es el flujo lineal entre los puntos del
+  archivo, como los pesos de `scripts/energy_bins.py`. Un rango fuera del
+  archivo detiene la corrida. El archivo por evento de `/eventStats` anota
+  la energía cinética de cada primario (`E_primario_MeV`).
 - `angularDistribution cosine` hace entrar a los primarios con ley coseno,
   la única distribución compatible con el peso `π R² Φ` del agregador.
   `radial` (todos apuntan al origen) se conserva solo para reproducir

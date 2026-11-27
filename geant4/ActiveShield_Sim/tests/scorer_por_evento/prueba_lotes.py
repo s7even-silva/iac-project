@@ -164,7 +164,7 @@ def analyze(a):
         n_total = int(lines[0].split()[2])
         reader = csv.DictReader(lines[1:], delimiter="\t")
         per = list(reader)
-        cats = [c for c in reader.fieldnames if c != "event_id"]
+        cats = [c for c in reader.fieldnames if c not in ("event_id", "E_primario_MeV")]
         for cat in cats:
             values = {int(r["event_id"]): float(r[cat]) for r in per if float(r[cat]) != 0.0}
             if len(values) < 20:
@@ -230,7 +230,7 @@ def diagnose(a):
         lines = open(case_dir/"EventCategories.tsv").readlines()
         n_total = int(lines[0].split()[2])
         per = list(csv.DictReader(lines[1:], delimiter="\t"))
-        cats = [c for c in per[0] if c != "event_id"]
+        cats = [c for c in per[0] if c not in ("event_id", "E_primario_MeV")]
         for cat in cats:
             values = {int(r["event_id"]): float(r[cat]) for r in per if float(r[cat]) != 0.0}
             if len(values) < 20:

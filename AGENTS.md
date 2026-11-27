@@ -154,6 +154,13 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     órgano por bin de LET (`EventStatsLET.tsv`); test T13 en el ctest
     `event_stats`. P2 evalúa por separado la dosis absorbida y la
     equivalente (agregado antes de correr P2a).
+  - **Resto del scorer v2 (R3, R4, R8, R9, R10):** la energía sale de los
+    pasos dentro de los voxels (ya no de la malla, que queda solo como
+    comparación) y vale para AM y AF; `/gun/energyRangeMeV` para los
+    estratos de P4; procedencia en `run.log`, en la cabecera de
+    `EventStats.tsv` y en `procedencia.json` (scripts de los pilotos);
+    energía por origen y por partícula (`EventStatsOrigen.tsv`). Detalle en
+    `tests/scorer_por_evento/README.md`.
   - **Validación de Q(L) fijada para P0b:** Q medio (H/D) por órgano frente
     al de DDCC (PHITS), IC95 dentro de ±10% en los órganos grandes a
     ≥100 MeV/n (`plan_piloto.md`, P0b). Referencia versionada en

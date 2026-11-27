@@ -3,6 +3,10 @@
 #include "G4UIdirectory.hh"
 #include "G4UIcmdWithAString.hh"
 #include "G4UIcmdWithADouble.hh"
+#include "G4UIcommand.hh"
+#include "G4UIparameter.hh"
+
+#include <sstream>
 
 ICRP110PhantomGeneratorMessenger::ICRP110PhantomGeneratorMessenger(ICRP110PhantomPrimaryGeneratorAction* gen)
   : fGenerator(gen)
@@ -24,6 +28,16 @@ ICRP110PhantomGeneratorMessenger::ICRP110PhantomGeneratorMessenger(ICRP110Phanto
       "muestrear el espectro continuo. Omitir para mantener el muestreo continuo (default).");
   fFixedEnergyCmd->SetParameterName("energyMeV", false);
 
+  fEnergyRangeCmd = new G4UIcommand("/gun/energyRangeMeV", this);
+  fEnergyRangeCmd->SetGuidance("Estrato de energia (R8, referencia de P4): cada primario muestrea su "
+      "energia del espectro de la especie y fase, restringido a [low, high] (MeV/n para GCR_H|GCR_He, "
+      "MeV para SEP_p). Excluyente con /gun/fixedEnergyMeV.");
+  for (const char* name : {"low", "high"}) {
+    auto* parameter = new G4UIparameter(name, 'd', false);
+    parameter->SetParameterRange((G4String(name) + " >= 0.").c_str());
+    fEnergyRangeCmd->SetParameter(parameter);
+  }
+
   fAngularCmd = new G4UIcmdWithAString("/gun/angularDistribution", this);
   fAngularCmd->SetGuidance("radial (default historico: todos los primarios apuntan al origen) | "
       "cosine (ley coseno; la unica compatible con el peso pi*R^2*flujo).");
@@ -36,6 +50,7 @@ ICRP110PhantomGeneratorMessenger::~ICRP110PhantomGeneratorMessenger()
   delete fSpeciesCmd;
   delete fPhaseCmd;
   delete fFixedEnergyCmd;
+  delete fEnergyRangeCmd;
   delete fAngularCmd;
   delete fDir;
 }
@@ -46,4 +61,13 @@ void ICRP110PhantomGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Strin
   else if (command == fPhaseCmd) fGenerator->SetPhase(newValue);
   else if (command == fFixedEnergyCmd) fGenerator->SetFixedEnergy(fFixedEnergyCmd->GetNewDoubleValue(newValue));
   else if (command == fAngularCmd) fGenerator->SetAngularDistribution(newValue);
+  else if (command == fEnergyRangeCmd) {
+    std::istringstream values(newValue);
+    G4double low = 0., high = 0.;
+    values >> low >> high;
+    if (!(low < high))
+      G4Exception("ICRP110PhantomGeneratorMessenger", "EnergyRange", FatalException,
+                  "/gun/energyRangeMeV: low tiene que ser menor que high");
+    fGenerator->SetEnergyRange(low, high);
+  }
 }

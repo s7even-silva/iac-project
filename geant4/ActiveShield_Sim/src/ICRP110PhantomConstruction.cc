@@ -44,6 +44,7 @@
 #include "G4RunManager.hh"
 #include "G4VisAttributes.hh"
 #include "G4NistManager.hh"
+#include <sstream>
 #include "G4UserLimits.hh"
 #include "G4GenericMessenger.hh"
 #include "G4FieldBuilder.hh"
@@ -152,6 +153,25 @@ G4double ICRP110PhantomConstruction::GetSourceSphereRadius() const
   if (fSourceSphereRadius > 0.) return fSourceSphereRadius;
   const G4double shipHalfDiagonal = std::sqrt(fShipRadius*fShipRadius + fShipHalfLength*fShipHalfLength);
   return shipHalfDiagonal + fHullThickness + 20.*cm; // same 20 cm margin as GCR_SEP_Sim
+}
+
+G4double ICRP110PhantomConstruction::GetEnvelopeMaxTrackLength() const
+{
+  return fEnvelopeMaxTrackLength > 0. ? fEnvelopeMaxTrackLength : 3.0 * (2.0 * GetSourceSphereRadius());
+}
+
+G4String ICRP110PhantomConstruction::Describe() const
+{
+  std::ostringstream out;
+  out << "fantoma " << fSex << "/" << fSection << " offset_xy_m " << fPhantomOffsetX / m << ","
+      << fPhantomOffsetY / m << " z_cm " << fPhantomPositionCm / cm << " nave_m " << fShipRadius / m << ","
+      << fShipHalfLength / m << " casco_cm " << fHullThickness / cm << " esfera_m " << GetSourceSphereRadius() / m
+      << " traza_max_m " << GetEnvelopeMaxTrackLength() / m << " mundo_m " << fWorldHalfSize / m
+      << " bobinas " << (fCoilGeometryFile.empty() ? "-" : fCoilGeometryFile)
+      << " mapa " << (fFieldMapFile.empty() ? "-" : fFieldMapFile) << " escala_campo " << fFieldScale;
+  for (const auto& [material, thickness] : fPassiveLayers)
+    out << " capa_pasiva " << material << ":" << thickness / cm << "cm";
+  return out.str();
 }
 
 void ICRP110PhantomConstruction::AddPassiveLayer(G4String material, G4double thicknessCm)
@@ -397,8 +417,7 @@ G4VPhysicalVolume* ICRP110PhantomConstruction::Construct()
   // radially at the origin only ever needs on the order of one source-sphere
   // diameter to reach the hull; capping at a small multiple of that (not of
   // the whole world envelope) bounds the trapped case ~13x tighter.
-  const G4double envelopeMaxTrackLength =
-    fEnvelopeMaxTrackLength > 0. ? fEnvelopeMaxTrackLength : 3.0 * (2.0 * GetSourceSphereRadius());
+  const G4double envelopeMaxTrackLength = GetEnvelopeMaxTrackLength();
   G4cout << "Source sphere radius [m]: " << GetSourceSphereRadius()/m
          << "; MagnetEnvelope max track length [m]: " << envelopeMaxTrackLength/m << G4endl;
   auto* envelopeLimits = new G4UserLimits();

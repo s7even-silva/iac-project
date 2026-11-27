@@ -39,11 +39,28 @@ add_executable(ICRP110standalone ICRP110standalone.cc ${sources} ${headers})
 target_link_libraries(ICRP110phantoms ${Geant4_LIBRARIES} )
 target_link_libraries(ICRP110standalone ${Geant4_LIBRARIES} )
 
+# Procedencia (R9): el commit de git del binario, regenerado en cada build
+# (GitCommit.hh solo cambia si cambio el commit).
+add_custom_target(git_commit_header
+  COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -DOUTPUT=${PROJECT_BINARY_DIR}/GitCommit.hh
+          -P ${PROJECT_SOURCE_DIR}/cmake/GitCommit.cmake
+  BYPRODUCTS ${PROJECT_BINARY_DIR}/GitCommit.hh)
+foreach(target ICRP110phantoms ICRP110standalone)
+  add_dependencies(${target} git_commit_header)
+  target_include_directories(${target} PRIVATE ${PROJECT_BINARY_DIR})
+endforeach()
+
 include(CTest)
 if(BUILD_TESTING)
   add_executable(test_field_map tests/test_field_map.cc src/TabulatedMagneticField.cc)
   target_link_libraries(test_field_map ${Geant4_LIBRARIES})
   add_test(NAME field_map COMMAND test_field_map)
+  # R8: muestreo de la energia dentro de un estrato.
+  add_executable(test_spectrum_sampler tests/test_spectrum_sampler.cc src/SpectrumSampler.cc)
+  target_link_libraries(test_spectrum_sampler ${Geant4_LIBRARIES})
+  add_test(NAME spectrum_sampler COMMAND test_spectrum_sampler)
+  set_tests_properties(spectrum_sampler PROPERTIES WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
+    PASS_REGULAR_EXPRESSION "OK spectrum_sampler")
   # The expected outcome is a fatal G4Exception (abort); sh keeps ctest from
   # counting the signal as a failure, so only the message decides.
   add_test(NAME field_map_covers_source

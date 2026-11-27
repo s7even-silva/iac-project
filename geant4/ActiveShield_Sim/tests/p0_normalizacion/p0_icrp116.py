@@ -47,7 +47,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
-import organos_p0  # noqa: E402
+import organos_p0  # noqa: E402  (agrega scripts/ a sys.path)
+import procedencia  # noqa: E402
 BASE_SEED = 20261001_50  # solo P0
 SHIP_RADIUS_M, SHIP_HALF_LENGTH_M, HULL_CM = 0.6, 1.0, 0.001
 SOURCE_R_CM = math.hypot(SHIP_RADIUS_M*100, SHIP_HALF_LENGTH_M*100)+HULL_CM+20.0
@@ -115,6 +116,7 @@ def run(a):
             with open(work/"run.log", "w") as log:
                 subprocess.run([str(build/"ICRP110phantoms"), "run.mac"], cwd=work, stdout=log,
                                stderr=subprocess.STDOUT, check=True)
+            procedencia.write(work, build/"ICRP110phantoms", {"macro": work/"run.mac", "categorias": categories})
             print(f"{particle} {energy:g} MeV/n semilla {s}: listo", flush=True)
 
 

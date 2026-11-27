@@ -234,10 +234,25 @@ Antes de los pilotos que los necesitan (detalle en `plan_barrido.md`):
   `plan_barrido.md`, sección 5.
 - Tests T4/T5 (ctest `event_stats`) y T6/T7 (`tests/python`).
 
+**Estado (2026-11-26).** Hechos además, en `EventStatsRunAction.cc` y con
+tests en el ctest `event_stats` (`tests/scorer_por_evento/README.md`):
+- R2: Q(L) y espectro de LET (test T13). Su validación contra DDCC va en
+  las corridas de P0b.
+- R8: `/gun/energyRangeMeV` muestrea la energía dentro de un estrato con el
+  flujo lineal entre los puntos de OLTARIS (ctest `spectrum_sampler`), y el
+  archivo por evento anota la energía de cada primario.
+- R9: el commit del binario (`run.log` y cabecera de `EventStats.tsv`), la
+  fuente y la geometría que usó, y `procedencia.json` con los sha256 del
+  binario y de las entradas en los scripts de los pilotos. Falta que el
+  coordinator rechace resultados sin procedencia (T9).
+- R10: la energía sale de los pasos en los voxels del fantoma, sin depender
+  de la malla, y las categorías aceptan `--sex female`.
+- R3 y R4: energía por tipo de partícula y por origen
+  (`EventStatsOrigen.tsv`).
+
 Pendientes:
-- R5, R8, R9 (R2, Q(L) y espectro de LET: hecho el 2026-11-26, con el test
-  T13; su validación contra DDCC va en las corridas de P0b);
-- tests T1–T3 y T8–T12;
+- R5 (pesos, con el sesgo de la fuente de P5);
+- tests T1–T3, T8–T10 y T12, y T11 con el post-proceso;
 - la integración en el coordinator. La de `run_organ_sweep.py` ya está
   hecha (`--event-stats`).
 

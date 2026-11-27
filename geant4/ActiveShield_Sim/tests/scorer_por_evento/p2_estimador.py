@@ -48,6 +48,7 @@ PROJECT = HERE.parent.parent
 REPO = PROJECT.parent.parent
 sys.path.insert(0, str(PROJECT/"scripts"))
 import design_parameters as dp  # noqa: E402
+import procedencia  # noqa: E402
 from prueba_lotes import chi2_quantile, vov_of  # noqa: E402
 
 # nombre -> (especie, fase, energía [MeV o MeV/n], con campo)
@@ -124,22 +125,27 @@ def simulate(a, work, events, seed_offset):
     used = re.search(r"Physics list: (\S+)", text)  # un binario anterior al 2026-11-03 no la imprime
     if not used or used[1] != dp.PHYSICS_LIST:
         sys.exit(f"{work}: la lista de física no es {dp.PHYSICS_LIST} (recompilar, o quitar PHYSLIST)")
+    procedencia.write(work, build/"ICRP110phantoms", {
+        "macro": work/"run.mac", "categorias": categories, "bobinas": REPO/"field"/"production"/"crewhat_niac_array.gdml",
+        "mapa": a.field_map if with_field else None})
     # Tiempo de los eventos sin la inicialización: "Real=...s" del resumen de la corrida.
     real = re.findall(r"Real=([0-9.]+)s", text)
     return float(real[-1]) if real else time.time()-start
 
 
 def read_events(path):
-    """(N total, categorías, {categoría: {event_id: valor}}) sin los eventos nulos."""
+    """(N total, categorías, {categoría: {event_id: valor}}) sin los eventos nulos.
+    La columna E_primario_MeV (R8) no es una categoría."""
     with open(path) as f:
         n_total = int(f.readline().split()[2])
-        names = f.readline().rstrip("\n").split("\t")[1:]
+        columns = f.readline().rstrip("\n").split("\t")[1:]
+        names = [c for c in columns if c != "E_primario_MeV"]
         values = {name: {} for name in names}
         for line in f:
             fields = line.rstrip("\n").split("\t")
             eid = int(fields[0])
-            for name, v in zip(names, fields[1:]):
-                if float(v) != 0.0:
+            for name, v in zip(columns, fields[1:]):
+                if name in values and float(v) != 0.0:
                     values[name][eid] = float(v)
     return n_total, names, values
 

@@ -69,6 +69,14 @@ class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorActio
     void SetFixedEnergy(G4double e) { fFixedEnergy = e; }
     G4double GetFixedEnergy() const { return fFixedEnergy; }
 
+    // R8 (estratos, referencia de P4): si se fija, cada primario muestrea su
+    // energia del espectro de la especie y fase restringido a [low, high]
+    // (mismas unidades que SetFixedEnergy). Excluyente con SetFixedEnergy.
+    void SetEnergyRange(G4double low, G4double high) { fRangeLow = low; fRangeHigh = high; }
+
+    // Procedencia (R9): especie, fase, distribucion angular y modo de energia.
+    G4String Describe() const;
+
     // radial: todos los primarios apuntan al origen (historico, NO compatible
     // con el peso pi*R^2*flujo). cosine: entrada con ley coseno, fluencia
     // isotropa dentro de la esfera. Ver docs/modelo_realista.md.
@@ -88,6 +96,7 @@ class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorActio
     G4String fSpecies = "GCR_H";
     G4String fPhase   = "min";
     G4double fFixedEnergy = -1.;
+    G4double fRangeLow = -1., fRangeHigh = -1.;
     G4String fAngular = "radial";
 
     SpectrumSampler* fGCR_H_max  = nullptr;

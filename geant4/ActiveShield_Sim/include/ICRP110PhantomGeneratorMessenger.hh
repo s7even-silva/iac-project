@@ -6,6 +6,7 @@ class ICRP110PhantomPrimaryGeneratorAction;
 class G4UIdirectory;
 class G4UIcmdWithAString;
 class G4UIcmdWithADouble;
+class G4UIcommand;
 
 // /gun/species GCR_H|GCR_He|SEP_p (una sola especie por corrida, ver AGENTS.md)
 // /gun/phase max|min (fase del ciclo solar, solo cambia el CSV de GCR/SEP usado)
@@ -23,5 +24,6 @@ private:
   G4UIcmdWithAString* fSpeciesCmd;
   G4UIcmdWithAString* fPhaseCmd;
   G4UIcmdWithADouble* fFixedEnergyCmd;
+  G4UIcommand* fEnergyRangeCmd;
   G4UIcmdWithAString* fAngularCmd;
 };

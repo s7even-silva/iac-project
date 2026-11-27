@@ -3,30 +3,35 @@
 // categoria, y acumula S1/S2 con esos totales. N es el numero de eventos
 // (= primarios, uno por evento), incluidos los que no depositan nada.
 //
-// La energia depositada sale de la malla de scoring por comandos ya
-// existente (PhantomMesh / energyDeposit): lee su mapa de hits del evento en
-// G4Run::RecordEvent, antes de que G4ScoringManager lo acumule. No cambia lo
-// que escribe ICRP110UserScoreWriter.
+// La energia sale de los pasos dentro de los voxels del fantoma
+// (EventStatsSteppingAction), con el organo del voxel donde ocurre el paso:
+// no depende de una malla de scoring alineada con el fantoma, y vale igual
+// para AM y AF (R10). Hasta el 2026-11-26 salia de la malla PhantomMesh /
+// energyDeposit; si esa malla existe, su energia total se compara con la de
+// los pasos (step_vs_mesh_rel_diff). No cambia lo que escribe
+// ICRP110UserScoreWriter.
 //
-// R2 (2026-11-26): la energia ponderada con Q(L) de ICRP 60 sale de los pasos
-// dentro de los voxels del fantoma (EventStatsSteppingAction), con el LET no
-// restringido en agua de la particula que deposita. Se acumula igual que la
-// depositada (filas organ_Q y category_Q) y, ademas, la energia de cada organo
-// en bins de LET (letOutput), para aplicar otras funciones de calidad despues.
+// R2 (2026-11-26): ademas, la energia ponderada con el Q(L) de ICRP 60, con el
+// LET no restringido en agua de la particula que deposita, en filas organ_Q y
+// category_Q, y la energia de cada organo en bins de LET (letOutput), para
+// aplicar otras funciones de calidad despues.
 #ifndef EventStatsRunAction_h
 #define EventStatsRunAction_h 1
 
 #include "G4Run.hh"
 #include "G4UserRunAction.hh"
 #include "G4UserSteppingAction.hh"
+#include "G4UserTrackingAction.hh"
 #include "globals.hh"
 
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 class G4GenericMessenger;
 class G4LogicalVolume;
 class G4Step;
+class G4Track;
 class LetTable;
 
 // Configuracion fijada por comandos /eventStats/* (difundidos a los hilos).
@@ -39,6 +44,7 @@ struct EventStatsConfig {
   G4String output = "EventStats.tsv";
   G4String perEventFile;   // R12: totales por evento de las categorias
   G4String letOutput = "EventStatsLET.tsv";  // R2: energia por organo en bins de LET
+  G4String originOutput = "EventStatsOrigen.tsv";  // R3/R4: por particula y por origen
   std::vector<G4int> checkpoints;  // M acumulados (event_id < M)
 };
 
@@ -75,32 +81,43 @@ class EventStatsRun : public G4Run {
   void Write() const;
   // Cada paso: trazas cortadas (R6) y energia en los voxels del fantoma (R2).
   void AddStep(const G4Step* step);
+  // Cada traza al empezar: su origen (R4), heredado si nace en el fantoma.
+  void StartTrack(const G4Track* track);
   // La corrida con EventStats de este hilo, o nullptr si no esta activo.
   static EventStatsRun* Current();
 
  private:
   std::size_t SegmentOf(G4long eventId) const;
-  // Suma el buffer por organo del evento en sus acumuladores y en el buffer
-  // de categorias; deja el de organos en cero. Devuelve si toco alguna categoria.
-  G4bool Accumulate(std::vector<G4int>& touched, std::vector<G4double>& perOrgan,
-                    EventStatsAccumulator& organs, std::vector<G4double>& perCategory, G4long eventId);
+  // Suma el buffer por organo del evento (organos en fTouched) en sus
+  // acumuladores y en el buffer de categorias; deja el de organos en cero.
+  // Devuelve si toco alguna categoria.
+  G4bool Accumulate(std::vector<G4double>& perOrgan, EventStatsAccumulator& organs,
+                    std::vector<G4double>& perCategory, G4long eventId);
   void WriteLet() const;
+  void WriteOrigin() const;
+  G4int RegionOf(const G4LogicalVolume* volume);
   G4double StepVsMeshDifference() const;
+  G4String Geometry() const;  // R9: ICRP110PhantomConstruction::Describe
   EventStatsConfig fConfig;
   std::shared_ptr<const EventStatsTables> fTables;
-  G4int fCollectionId = -1;
+  G4int fCollectionId = -2;  // -2: sin buscar; -1: no hay malla
+  G4double fMeshEnergy = 0.;  // energia de la malla en toda la corrida (J)
+  G4bool fMeshSeen = false;
   // Un acumulador por tramo de checkpoints: [0,M1), [M1,M2), ..., [Mk,inf).
   // *Q: energia ponderada con Q(L) (R2).
   std::vector<EventStatsAccumulator> fOrgans, fCategories, fOrgansQ, fCategoriesQ;
-  std::vector<G4double> fEventOrgan;   // buffer por evento
+  // Buffers por evento: energia y energia ponderada con Q por organo
+  // (organos tocados en fTouched) y por categoria.
+  std::vector<G4double> fEventOrgan, fEventOrganQ, fEventCategory, fEventCategoryQ;
   std::vector<G4int> fTouched;
-  std::vector<G4double> fEventCategory;
-  // Buffers por evento de la energia ponderada con Q (de los pasos).
-  std::vector<G4double> fEventOrganQ, fEventCategoryQ;
-  std::vector<G4int> fTouchedQ;
   // Organo x bin de LET: energia de los pasos en J (corrida entera).
   std::vector<G4double> fLet;
+  // R3/R4: organo x origen x tipo de particula x (energia, energia con Q), en J.
+  std::vector<G4double> fOrigin;
+  std::unordered_map<G4int, G4int> fOriginOfTrack;  // del evento en curso
+  std::unordered_map<const G4LogicalVolume*, G4int> fRegionOfVolume;
   const G4LogicalVolume* fVoxelVolume = nullptr;
+  G4String fSource;  // R9: el generador de los hilos (el maestro no tiene)
   std::unique_ptr<LetTable> fLetTable;
   std::vector<std::pair<G4long, std::vector<G4double>>> fPerEvent;
   G4double fTruncatedTracks = 0, fTruncatedPrimaries = 0, fTruncatedEnergy = 0;
@@ -112,6 +129,12 @@ class EventStatsRun : public G4Run {
 class EventStatsSteppingAction : public G4UserSteppingAction {
  public:
   void UserSteppingAction(const G4Step* step) override;
+};
+
+// Anota el origen de cada traza al empezar (R4). Sin EventStats activo no hace nada.
+class EventStatsTrackingAction : public G4UserTrackingAction {
+ public:
+  void PreUserTrackingAction(const G4Track* track) override;
 };
 
 class EventStatsRunAction : public G4UserRunAction {

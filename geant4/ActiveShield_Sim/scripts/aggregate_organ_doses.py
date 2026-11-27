@@ -97,11 +97,12 @@ CATEGORY_KEYWORDS = {
     # sola categoria de w_T=0.12, no 14 separadas): suprarrenales, vias
     # respiratorias extratoracicas, mucosa oral, traquea, vesicula biliar,
     # intestino delgado, corazon, rinon, ganglios linfaticos, musculo,
-    # pancreas, prostata (fantoma masculino), bazo, timo.
+    # pancreas, prostata (fantoma masculino) o utero (femenino), bazo, timo.
+    # Cada fantoma tiene masa cero en el organo del otro sexo.
     "remainder_tissues": [
         "adrenal", "nasal passage", "oral mucosa", "trachea", "gall bladder",
         "small intestine", "heart", "kidney", "lymphatic", "muscle",
-        "pancreas", "prostate", "spleen", "thymus",
+        "pancreas", "prostate", "uterus", "spleen", "thymus",
     ],
 }
 EXCLUDE_KEYWORDS = ["contents"]  # material transitorio, no tejido vivo -- ver docstring
@@ -134,10 +135,16 @@ def parse_organ_line(line):
     return organ_id, name, tissue_number
 
 
-def load_organ_metadata(icrp_data_dir):
-    """Lee AM_organs.dat -> {organ_id: (nombre, tissue_number)}. Devuelve {}
-    y no falla si el archivo no existe (ver docstring del modulo)."""
-    organs_path = icrp_data_dir / "ICRP110_g4dat" / "P110_data_V1.2" / "AM" / "AM_organs.dat"
+def phantom_dir(sex):
+    """Carpeta de los datos de ICRP 110 de cada sexo: AM (male) o AF (female)."""
+    return {"male": "AM", "female": "AF"}[sex]
+
+
+def load_organ_metadata(icrp_data_dir, sex="male"):
+    """Lee AM_organs.dat (o AF_organs.dat) -> {organ_id: (nombre, tissue_number)}.
+    Devuelve {} y no falla si el archivo no existe (ver docstring del modulo)."""
+    d = phantom_dir(sex)
+    organs_path = icrp_data_dir / "ICRP110_g4dat" / "P110_data_V1.2" / d / f"{d}_organs.dat"
     if not organs_path.is_file():
         print(f"ADVERTENCIA: no se encontro {organs_path} -- compila ActiveShield_Sim primero "
               "(ICRPdata/ se descarga automaticamente via CMake, ver AGENTS.md). "
@@ -154,8 +161,9 @@ def load_organ_metadata(icrp_data_dir):
     return metadata
 
 
-def load_organ_masses_kg(icrp_data_dir):
-    """Lee ICRPdata/OrganMasses.dat (columna Male, en g) -> {organ_id: masa_kg}."""
+def load_organ_masses_kg(icrp_data_dir, sex="male"):
+    """Lee ICRPdata/OrganMasses.dat (columna Male o Female, en g) -> {organ_id: masa_kg}."""
+    column = {"male": 1, "female": 2}[sex]
     masses_path = icrp_data_dir / "OrganMasses.dat"
     if not masses_path.is_file():
         print(f"ADVERTENCIA: no se encontro {masses_path} -- se omite la vista de riesgo estocastico.")
@@ -168,14 +176,15 @@ def load_organ_masses_kg(icrp_data_dir):
             if len(parts) < 2:
                 continue
             organ_id = int(parts[0])
-            masses[organ_id] = float(parts[1]) / 1000.0  # g -> kg
+            masses[organ_id] = float(parts[column]) / 1000.0  # g -> kg
     return masses
 
 
-def load_rbm_fraction_by_tissue(icrp_data_dir):
-    """Lee AM_spongiosa.dat -> {tissue_number: fraccion_RBM}. Columnas:
-    Med(=tissue number) RBM YBM Bone -- ver docstring del modulo."""
-    spongiosa_path = icrp_data_dir / "ICRP110_g4dat" / "P110_data_V1.2" / "AM" / "AM_spongiosa.dat"
+def load_rbm_fraction_by_tissue(icrp_data_dir, sex="male"):
+    """Lee AM_spongiosa.dat (o AF_spongiosa.dat) -> {tissue_number: fraccion_RBM}.
+    Columnas: Med(=tissue number) RBM YBM Bone -- ver docstring del modulo."""
+    d = phantom_dir(sex)
+    spongiosa_path = icrp_data_dir / "ICRP110_g4dat" / "P110_data_V1.2" / d / f"{d}_spongiosa.dat"
     if not spongiosa_path.is_file():
         print(f"ADVERTENCIA: no se encontro {spongiosa_path} -- se omite medula osea roja "
               "de la vista de riesgo estocastico.")
