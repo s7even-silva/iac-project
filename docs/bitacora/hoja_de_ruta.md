@@ -27,7 +27,7 @@ necesitan.
 | 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Hecho (2026-11-26): `referencias/ddcc_phits_iso_am.csv`, criterio Q̄ = H/D dentro de ±10% (`plan_piloto.md`, P0b); el resultado sale de las corridas de P0b. Falta el P0 de iones pesados, que necesita el generador por (Z, A) |
 | 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Pendiente |
 | 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Hecho (2026-11-26), con R3/R4. La energía sale de los pasos (no de la malla). Falta que el coordinator exija la procedencia (T9, tarea 8) |
-| 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Pendiente |
+| 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Hecho (2026-11-26): `scripts/posproceso.py`, `tejidos.py` (E como categoría del scorer), `especies.py`; tests en `tests/python/test_posproceso.py` |
 | 6 | Scripts de P3, P4 y P6 con diseño fijado antes de correr y test sintético (el diseño de P3 en el plan es de la v1) | Correr esos pilotos apenas aprueben P1 y P2 | Laptop | Pendiente |
 | 7 | Sesgo de la fuente (R5 y fuente sesgada con mezcla defensiva), con test de que no sesga | P5; el mayor ahorro posible del barrido | Laptop | Pendiente |
 | 8 | Coordinator: decidir después de P3 si hace falta o si alcanza con repartir trabajos en el laboratorio; mientras tanto, claves de trabajo y procedencia que sirvan para los dos | El barrido | Laptop | Pendiente |
@@ -58,6 +58,8 @@ necesitan.
 - D1 (ley coseno): de hecho ya se usa en todo; falta registrarla.
 - P7 (simulación en dos etapas) sí o no.
 - D8 (perfil temporal de SEP), solo si se quiere la tasa de dosis.
+- Verificar en ICRP 116 si la mama de sus tablas es solo tejido glandular:
+  P0 usa glandular y adiposo, y E usa glandular (`plan_piloto.md`, P0b).
 
 ## Referencia DDCC (encontrada el 2026-11-26)
 

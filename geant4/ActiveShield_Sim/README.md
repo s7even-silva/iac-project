@@ -297,6 +297,24 @@ Una corrida tiene una sola especie y un solo bin de energía: el scoring
 (`G4ScoringManager`/`ICRP110UserScoreWriter`) no distingue nada dentro de
 una corrida, y la combinación de bins con sus pesos se hace en Python.
 
+### Post-proceso v2 (2026-11-26)
+
+Bibliotecas para los pilotos P3–P6 y el barrido (`docs/bitacora/plan_barrido.md`,
+secciones 3–5), probadas en `tests/python/test_posproceso.py`:
+
+- `scripts/especies.py`: partículas (Z, A) y casos (partícula, espectro,
+  GCR o SEP). La respuesta depende de la partícula y la energía por
+  nucleón; el espectro del caso solo entra en los pesos.
+- `scripts/posproceso.py`: pesos de la curva de respuesta en ln E
+  (`hat_weights`) o por bins (`bin_weights`), colas fuera de la grilla,
+  `fold` (D_s y su varianza), `covariance` entre casos, `crn_point` y
+  `fold_pair` para escudo y control con CRN, `both_sexes` y `eta` (método
+  delta e IC de Fieller).
+- `scripts/tejidos.py`: tejidos y w_T de ICRP 103 en los fantomas de
+  ICRP 110 y los pesos k_o de la categoría `E`. `write_event_categories.py`
+  escribe `T:<tejido>`, `T:Remainder` y `E`, así que el scorer da la dosis
+  efectiva (con Q(L), en las filas `_Q`) de cada sexo con su SE por evento.
+
 ### Lanzador: `scripts/run_organ_sweep.py`
 
 Corre `especie × bin × posición(offsetX) × repetición`, una corrida por

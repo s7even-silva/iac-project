@@ -23,6 +23,7 @@ R8: el archivo por evento trae la energía del primario: la fija en la
     corrida de AM y, en la de AF, dentro del estrato de /gun/energyRangeMeV.
 R9: el binario imprime su commit y EventStats.tsv lleva la procedencia
     (commit, lista de física, hilos, fuente y geometría).
+E: la categoría de la dosis efectiva es Σ_T w_T H_T de las de cada tejido.
 R3/R4: el desglose por origen y partícula suma la energía de cada órgano,
     con y sin Q; sin bobinas, ningún depósito tiene origen «bobinas».
 
@@ -38,6 +39,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
+sys.path.insert(0, str(PROJECT/"scripts"))
+import tejidos  # noqa: E402
 N = 3000
 
 MACRO = f"""\
@@ -147,6 +150,14 @@ def main():
         body = sum(v for k, v in organs.items() if k not in (0, 140))
         if not math.isclose(float(cats["total_body"]["S1_J"]), body, rel_tol=1e-9):
             fail("total_body no es la suma de los órganos")
+        # E (categoría con pesos k_o) es Σ_T w_T H_T de las categorías de tejido, con y sin Q.
+        masses = {r["categoria"]: float(r["masa_kg"])
+                  for r in csv.DictReader(open(work/"event_categories.masses.tsv"), delimiter="\t")}
+        for kind in ("category", "category_Q"):
+            s1 = {r["id"]: float(r["S1_J"]) for r in final if r["kind"] == kind}
+            weighted = sum(w*s1[f"T:{t}"]/masses[f"T:{t}"] for t, w in tejidos.W_T.items())
+            if not math.isclose(s1["E"], weighted, rel_tol=1e-9):
+                fail(f"E ({kind}) no es la suma de w_T·H_T de los tejidos")
 
         # S1/S2 por categoría desde el archivo por evento (R12).
         per = rows_of(work/"EventCategories.tsv")

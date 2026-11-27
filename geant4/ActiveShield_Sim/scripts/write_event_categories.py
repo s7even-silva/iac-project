@@ -10,6 +10,13 @@ peso 1, medula osea roja con la fraccion RBM de cada organo espongiosa, y
 `total_body` con todos los organos salvo aire (0 y 140), igual que el total
 de ICRP110.out.
 
+Desde el 2026-11-26 agrega los tejidos de la dosis efectiva de ICRP 103
+(`T:<tejido>`, con los nombres de ICRP 116), la media aritmetica de los 13
+restantes (`T:Remainder`) y la dosis efectiva (`E`, pesos k_o de
+scripts/tejidos.py): en las columnas _Q del scorer, `E` es la dosis
+equivalente efectiva con Q(L) de un sexo. `T:Remainder` y `E` ya vienen
+divididas por la masa (pesos en 1/kg), asi que su "masa" es 1.
+
 Ademas escribe `<salida>.masses.tsv` con la masa pooled de cada categoria.
 Con --sex female usa las masas y las fracciones de medula del fantoma AF; los
 organos son los mismos (cada fantoma tiene masa cero en los del otro sexo).
@@ -18,6 +25,7 @@ import argparse
 from pathlib import Path
 
 import aggregate_organ_doses as agg
+import tejidos
 
 AIR_IDS = {0, 140}
 
@@ -36,6 +44,15 @@ def category_weights(icrp_data_dir, sex="male"):
     pooled = {}
     for category, oid, weight in rows:
         pooled[category] = pooled.get(category, 0.0)+weight*masses.get(oid, 0.0)
+    # Dosis efectiva de ICRP 103 (plan_barrido.md, sección 4).
+    tissues = tejidos.tissue_weights(metadata, rbm, sex)
+    for tissue, organs in tissues.items():
+        rows += [(f"T:{tissue}", oid, c) for oid, c in organs]
+    pooled.update({f"T:{t}": m for t, m in tejidos.tissue_masses(tissues, masses).items()})
+    for category, weights in (("T:Remainder", tejidos.remainder_weights(tissues, masses)),
+                              ("E", tejidos.effective_weights(tissues, masses))):
+        rows += [(category, oid, k) for oid, k in sorted(weights.items())]
+        pooled[category] = 1.0  # los pesos ya dividen por la masa
     return rows, pooled
 
 

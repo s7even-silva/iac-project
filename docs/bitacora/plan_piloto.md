@@ -252,7 +252,8 @@ tests en el ctest `event_stats` (`tests/scorer_por_evento/README.md`):
 
 Pendientes:
 - R5 (pesos, con el sesgo de la fuente de P5);
-- tests T1–T3, T8–T10 y T12, y T11 con el post-proceso;
+- tests T1–T3, T8–T10 y T12 (T7 con funciones base y T11: hechos el
+  2026-11-26 con el post-proceso, `scripts/posproceso.py`);
 - la integración en el coordinator. La de `run_organ_sweep.py` ya está
   hecha (`--event-stats`).
 
@@ -474,6 +475,11 @@ grandes:
 - **Si falla un punto no usado:** se investiga antes de seguir (`Shielding`
   no es la salida: falla más puntos). Las corridas hechas con la lista
   nueva quedan a la espera.
+- **Verificar antes de correr P0b (2026-11-26):** `organos_p0.py` define la
+  mama como tejido adiposo y glandular (62–65), pero la dosis efectiva usa
+  solo el glandular (63 y 65, ICRP 103). Si ICRP 116 tabula la mama como
+  tejido glandular, P0b tiene que usar 63 y 65; es una corrección de la
+  definición, no un cambio de criterio, y se declara así.
 
 #### Validación de Q(L) en las corridas de P0b (fijada el 2026-11-26, antes de correr)
 
@@ -1019,6 +1025,10 @@ Repite la Fase 7 con el scorer nuevo.
   - Si P2 falla, se investigan las colas y el scorer antes de tocar los
     umbrales. Cambiarlos exige una corrida confirmatoria nueva, de tamaño
     fijo (regla 3).
+  - **Tejidos y E (agregado el 2026-11-26, antes de correr P2a):** desde
+    ese día las categorías incluyen los tejidos de ICRP 103 (`T:...`) y la
+    dosis efectiva `E` (`write_event_categories.py`), así que P2 valida
+    también el SE del resultado principal. Los criterios no cambian.
   - **Dosis equivalente (agregado el 2026-11-26, antes de correr P2a):**
     los criterios a y b se aplican también, por separado, a la dosis
     equivalente con Q(L) (columnas `_Q` del archivo por evento), y el caso

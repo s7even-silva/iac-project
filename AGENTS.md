@@ -161,6 +161,11 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     `EventStats.tsv` y en `procedencia.json` (scripts de los pilotos);
     energía por origen y por partícula (`EventStatsOrigen.tsv`). Detalle en
     `tests/scorer_por_evento/README.md`.
+  - **Post-proceso v2:** `scripts/posproceso.py` (pesos de la curva de
+    respuesta, D_s con su varianza, (AM + AF)/2 y η con CRN, método delta
+    e IC de Fieller), `scripts/tejidos.py` (E de ICRP 103 como categoría del
+    scorer: su SE sale del total por evento) y `scripts/especies.py`
+    (partículas y casos). Tests en `tests/python/test_posproceso.py`.
   - **Validación de Q(L) fijada para P0b:** Q medio (H/D) por órgano frente
     al de DDCC (PHITS), IC95 dentro de ±10% en los órganos grandes a
     ≥100 MeV/n (`plan_piloto.md`, P0b). Referencia versionada en

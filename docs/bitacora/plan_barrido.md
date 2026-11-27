@@ -89,6 +89,14 @@ D_s = Σ_j w_sj · R_j,     w_sj = πR² ∫ h_j(E) Φ_s(E) dE
 - **Si un caso usa grilla propia** (bins constantes por tramos, salida
   posible de P4): w_sj = πR²·∫_bin Φ_s y R_j es la respuesta muestreada
   en el bin con la energía distribuida según Φ_s (R8).
+- **Implementado (2026-11-26, `scripts/posproceso.py`):** `hat_weights`
+  integra h_j·Φ_s con Gauss-Legendre de 8 puntos en ln E entre nodos
+  consecutivos (los de la grilla y los de OLTARIS), donde h_j es lineal y
+  Φ·E es suave; `bin_weights` es la variante por bins; `outside_grid` da
+  la integral de Φ fuera de la grilla, para acotar las colas aparte;
+  `fold` y `covariance` dan D_s, su varianza y la covarianza entre casos.
+  Los casos y su partícula están en `scripts/especies.py`: una corrida de
+  protones sirve para GCR_H y para SEP_p.
 
 ## 4. Magnitudes dosimétricas
 
@@ -143,6 +151,22 @@ D_s = Σ_j w_sj · R_j,     w_sj = πR² ∫ h_j(E) Φ_s(E) dE
   Implementar la tabla en un módulo con tests contra la suma de w_T y la
   lista de órganos.
 
+  **Implementado (2026-11-26, `scripts/tejidos.py`):** como E es lineal en
+  la energía de cada órgano, E = Σ_o k_o e_o con k_o = Σ_T w_T c_{T,o}/m_T,
+  es una categoría más del scorer por evento (`E`, pesos en 1/kg, para
+  cada sexo); su SE sale del total por evento, con las correlaciones entre
+  órganos de una misma cascada. `write_event_categories.py` agrega además
+  cada tejido (`T:<tejido>`, nombres de ICRP 116) y los restantes
+  (`T:Remainder`, media aritmética de los 13). Definiciones:
+  - colon: paredes de los colon derecho, izquierdo y rectosigmoide, con el
+    recto, pesadas por masa (la definición operativa de ICRP 116 para
+    estos fantomas, la misma de P0), en lugar de la mezcla 57/43 de
+    intestino grueso superior e inferior;
+  - mama: tejido glandular; pulmones: tejido y sangre (como en P0);
+  - superficie ósea: dosis media en esponjosas y cavidades medulares,
+    pesada por masa (aproximación declarada; w_T = 0.01);
+  - gónadas: testículos u ovarios; restantes con próstata o útero.
+
   Etiquetar esta magnitud por su definición Q(L): no confundirla con la
   dosis efectiva de ICRP 103 basada en w_R. ICRP 123 distingue el enfoque
   espacial con Q del sistema general con w_R
@@ -194,6 +218,14 @@ Var(η) ≈ V₁/D₀² + D₁²·V₀/D₀⁴ − 2·D₁·C₀₁/D₀³
 Esta forma evita dividir por D₁=0. Si D₀ no está separado de cero, el método
 delta no está justificado; usar un intervalo de razón apropiado (p. ej.
 Fieller) o declarar el contraste inconcluso, sin forzar un IC finito.
+
+**Implementado (2026-11-26, `scripts/posproceso.py`):** `crn_point` da R̂₁,
+R̂₀, sus varianzas y C₀₁ de un punto, con los eventos alineados por
+`event_id` (los que no depositan valen 0); `fold_pair` pliega un caso;
+`both_sexes` arma (AM + AF)/2; `eta` da η, el SE del método delta y el IC
+de Fieller para D₁/D₀, que es None (inconcluso) si D₀ no está separado de
+cero. Probado con réplicas sintéticas: el SE coincide con la dispersión
+real y el IC cubre ~95%.
 
 Con CRN se exige identidad del primario por `event_id` (especie, energía,
 posición, dirección y peso), verificada en un test. Geant4 MT asigna semillas
@@ -296,11 +328,11 @@ nuevos).
 | T4 | Scorer por evento: S1 igual a la edep total; N igual a los primarios; S1/S2 de categoría iguales a los del archivo por evento; checkpoints acumulados | Estimador R1. **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`). La comparación de la varianza con la dispersión entre semillas es la prueba exploratoria de P2, no un test |
 | T5 | `ICRP110UserScoreWriter` divide por `joule` y agrega por órgano solo los depósitos de energía; otras magnitudes se vuelcan en su unidad | Unidades. **Implementado** (mismo test que T4) |
 | T6 | Agregador: dosis por primario (sin factor N), duplicados, energía fuera de grilla, N inconsistente, grillas mezcladas | **Implementado:** `tests/python/test_agregador_y_pesos.py`. Falta el caso de bins o puntos ausentes |
-| T7 | Σ_j w_sj / (πR²) = ∫Φ_s en el rango, con error relativo menor que 1e-6 | Pesos espectrales. **Implementado** para la grilla actual de bins (mismo archivo que T6); repetir con las funciones base de la curva de respuesta cuando existan |
+| T7 | Σ_j w_sj / (πR²) = ∫Φ_s en el rango, con error relativo menor que 1e-6 | Pesos espectrales. **Implementado** para la grilla de bins (mismo archivo que T6) y para las funciones base de la curva de respuesta en los 6 casos (1e-9; cada peso, también contra su forma cerrada con flujo constante; `tests/python/test_posproceso.py`) |
 | T8 | Unicidad de semillas | Independencia |
 | T9 | El coordinator rechaza resultados sin procedencia válida | Mezcla de versiones |
 | T10 | Mismos primarios por event_id con CRN; reproducibilidad con binario/entorno/RNG fijados y tolerancia documentada para reducciones flotantes MT | Reproducibilidad |
-| T11 | Tabla de w_T: la suma da 1 y los órganos coinciden con la lista de ICRP 103 | Dosis efectiva |
+| T11 | Tabla de w_T: la suma da 1 y los órganos coinciden con la lista de ICRP 103 | Dosis efectiva. **Implementado:** `test_posproceso.py` (suma 1, 13 restantes, masa de cada tejido en su sexo, E de un campo uniforme) y, en una corrida, E igual a Σ_T w_T H_T de las categorías de tejido (`test_t4_t5.py`) |
 | T12 | Perfil temporal de SEP: Σ_k Φ(E, t_k)·Δt reproduce la fluencia del evento usada en la sección 2, y la dosis acumulada final iguala a D_s del evento completo | Post-proceso temporal (sección 10) |
 | T13 | Q(L): Q ≥ 1; filas `_Q` y `S_DQ` iguales al archivo por evento; LET de protones frente a PSTAR (3%); valores de Q(L) de ICRP 60 | Dosis equivalente (R2). **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`) |
 | T14 | Scorer v2: energía de los pasos frente a la malla, también con el fantoma AF (R10); estrato de energía (R8, ctest `spectrum_sampler` y la corrida de AF); desglose por origen que suma la energía de cada órgano (R3/R4); procedencia en la cabecera (R9) | Asignación de órganos en AM y AF, estratos de P4, procedencia. **Implementado:** mismo test y `tests/test_spectrum_sampler.cc` |

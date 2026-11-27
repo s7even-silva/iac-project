@@ -40,6 +40,13 @@ bobinas y qué partículas la dejan (por ejemplo, con protones de 1.8 GeV en
 el fantoma desnudo, los fragmentos de helio y más pesados dejan el 4.5% de
 la dosis absorbida y el 41% de la equivalente).
 
+**Categorías (2026-11-26).** `scripts/write_event_categories.py` escribe,
+además de las 7 de siempre, los tejidos de la dosis efectiva de ICRP 103
+(`T:<tejido>`), los restantes (`T:Remainder`, media aritmética de 13) y la
+dosis efectiva `E` de un sexo (`scripts/tejidos.py`). `E` y `T:Remainder`
+traen pesos en 1/kg (su masa en `.masses.tsv` es 1): en las filas `_Q`,
+`E` es la dosis equivalente efectiva con Q(L), con su SE por evento.
+
 **Energía de cada primario (R8).** El archivo por evento lleva la columna
 `E_primario_MeV`, la energía cinética total del primario de cada evento con
 depósito; con `/gun/energyRangeMeV` (estratos de la referencia de P4) es la
