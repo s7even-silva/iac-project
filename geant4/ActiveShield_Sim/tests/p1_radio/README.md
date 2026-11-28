@@ -25,6 +25,9 @@ python3 tests/p1_radio/p1_radio.py run --case p70_x0 --out-dir DIR --field-map $
 python3 tests/p1_radio/p1_radio.py analyze --out-dir DIR
 ```
 
+`--parts` admite hasta 50 partes (con más, las semillas invadirían el bloque
+de P3; `tests/python/test_semillas.py`).
+
 Casos: `p70_x0`, `p100_x0`, `p70_x4`, `p100_x4`. Una PC que corre parte de
 un caso necesita el `sonda.json` de ese caso (copiar `DIR/<caso>/sonda.json`).
 `run` salta las partes que ya tienen `EventStats.tsv`, así que una corrida

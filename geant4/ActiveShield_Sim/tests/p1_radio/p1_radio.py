@@ -79,6 +79,7 @@ EVENT_MARGIN = 1.25
 # Semillas solo de P1 paso 3: base + 1000·(parte-1) + 20·caso + 2·corrida, es
 # decir 200-273 en cada millar desde 2026103200 (P0 usa 150-165 y P2, 100-146).
 SEED_BASE = 2026103200
+MAX_PARTS = 50  # así P1 queda bajo 2026152274, lejos del bloque de P3 (T8)
 RUN_INDEX = {"control": 0, "R14": 1, "R16": 2, "R18": 3, "R20": 4, "sonda_control": 5, "sonda_escudo": 6}
 STATS = ("M", "S1_J", "S2_J2", "S3_J3", "S4_J4", "n_nonzero", "max_J")
 
@@ -134,6 +135,14 @@ def sha256(path):
     return h.hexdigest()
 
 
+def seeds(case, name, part):
+    """Semillas de la corrida `name` del caso en la parte `part` (T8)."""
+    if not 1 <= part <= MAX_PARTS:
+        raise ValueError(f"hasta {MAX_PARTS} partes")
+    seed1 = SEED_BASE+1000*(part-1)+20*list(CASES).index(case)+2*RUN_INDEX[name]
+    return seed1, seed1+1
+
+
 def simulate(a, case, name, events, work, part=1, parts=1):
     build = a.build_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -146,7 +155,7 @@ def simulate(a, case, name, events, work, part=1, parts=1):
             (work/link).symlink_to(build/link)
     energy, x = CASES[case]
     radius = run_radius(name)
-    seed1 = SEED_BASE+1000*(part-1)+20*list(CASES).index(case)+2*RUN_INDEX[name]
+    seed1, _ = seeds(case, name, part)
     config = {"case": case, "run": name, "part": part, "parts": parts, "proton_MeV": energy, "x_m": x,
               "radius_m": radius, "max_track_length_m": MAX_TRACK_LENGTH_M, "events": events,
               "threads": a.threads, "seeds": [seed1, seed1+1], "physics_list": dp.PHYSICS_LIST}
@@ -276,6 +285,8 @@ def sonda(a):
 def run(a):
     if not 1 <= a.part <= a.parts:
         sys.exit("--part tiene que estar entre 1 y --parts")
+    if a.parts > MAX_PARTS:
+        sys.exit(f"--parts hasta {MAX_PARTS}")
     probe = None if a.events else json.loads((a.out_dir/a.case/"sonda.json").read_text())
     if probe and probe.get("physics_list") != dp.PHYSICS_LIST:
         sys.exit(f"La sonda de {a.case} no se hizo con {dp.PHYSICS_LIST}: repetirla")

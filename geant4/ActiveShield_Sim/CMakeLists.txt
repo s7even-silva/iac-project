@@ -85,6 +85,12 @@ if(BUILD_TESTING)
       COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/scorer_por_evento/test_t4_t5.py
               --build-dir ${PROJECT_BINARY_DIR})
     set_tests_properties(event_stats PROPERTIES PASS_REGULAR_EXPRESSION "OK T4/T5" TIMEOUT 900)
+    # T2, T3 y T10 de plan_barrido.md: normalizacion con geantinos, dosis igual en x = 0 y 1 m sin
+    # campo, y reproducibilidad (~2 min).
+    add_test(NAME source_normalization
+      COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/verificacion_fuente/test_t2_t3_t10.py
+              --build-dir ${PROJECT_BINARY_DIR})
+    set_tests_properties(source_normalization PROPERTIES PASS_REGULAR_EXPRESSION "OK T2/T3/T10" TIMEOUT 900)
   endif()
 endif()
 

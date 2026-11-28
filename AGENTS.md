@@ -198,6 +198,13 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     al fantoma solo funciona desde unos 3 GeV (a 150 MeV casi ningún
     apuntado llega). El ahorro esperado está en la cola de alta energía de
     GCR, la más cara por primario, no en SEP.
+- **2026-11-27: tests T1–T3, T8 y T10** (`plan_barrido.md`, sección 8):
+  ley coseno por KS (ctest `source_bias`); normalización con geantinos
+  (`/gun/species geantino`), dosis igual en x = 0 y x = 1 m sin campo y
+  reproducibilidad (ctest `source_normalization`, ~2 min); semillas únicas
+  entre todos los pilotos (`tests/python/test_semillas.py`). P0 admite hasta
+  50 semillas por punto y P1 hasta 50 partes, para no invadir el bloque de
+  P3.
 - **P0** (`tests/p0_normalizacion/`): tabla de
   referencia ICRP 116 por órgano extraída, órganos definidos como ICRP
   (colon con recto; médula roja equivalente). Tolerancia D7 (decidida el
@@ -352,8 +359,9 @@ que pasar el compilador del sistema y el prefijo explícitamente (con
     cmake --build build -j$(nproc)
     ctest --test-dir build --output-on-failure
 
-Tests: `ctest` (mapa de campo, muestreo por estratos, fuente sesgada, capas
-pasivas, scorer por evento), `python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
+Tests: `ctest` (mapa de campo, muestreo por estratos, fuente sesgada y ley
+coseno, capas pasivas, scorer por evento, normalización y reproducibilidad;
+~2.5 min), `python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
 los análisis de cada piloto (`python3 -m unittest` en `tests/p0_normalizacion`,
 `tests/p1_radio`, `tests/scorer_por_evento`, `tests/p3_costo`,
 `tests/p4_grilla`, `tests/p5_sesgo` y `tests/p6_eta`),

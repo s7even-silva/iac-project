@@ -102,10 +102,17 @@ void ICRP110PhantomPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
   } else if (fSpecies == "SEP_p") {
     particle = table->FindParticle("proton");
     sampler = isMin ? fSEP_p_min : fSEP_p_max;
+  } else if (fSpecies == "geantino") {
+    // T2: sin interacciones; la energia (del espectro de GCR_H) no importa.
+    particle = table->FindParticle("geantino");
+    sampler = isMin ? fGCR_H_min : fGCR_H_max;
   } else { // "GCR_H", default
     particle = table->FindParticle("proton");
     sampler = isMin ? fGCR_H_min : fGCR_H_max;
   }
+  if (!particle)
+    G4Exception("ICRP110PhantomPrimaryGeneratorAction", "NoParticle", FatalException,
+                ("la lista de fisica no define la particula de " + fSpecies).c_str());
   const G4bool ranged = fRangeHigh > fRangeLow;
   if (ranged && fFixedEnergy >= 0.)
     G4Exception("ICRP110PhantomPrimaryGeneratorAction", "EnergyMode", FatalException,

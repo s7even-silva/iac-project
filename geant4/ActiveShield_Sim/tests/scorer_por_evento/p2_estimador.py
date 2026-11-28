@@ -98,6 +98,12 @@ MACRO = """\
 """
 
 
+def seeds(case, seed_offset):
+    """Semillas de P2: offset 5 en la sonda y 0 en la corrida (T8)."""
+    seed1 = SEEDS[case]+seed_offset
+    return seed1, seed1+1
+
+
 def simulate(a, work, events, seed_offset):
     build = a.build_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -112,7 +118,7 @@ def simulate(a, work, events, seed_offset):
     if with_field and not a.field_map:
         sys.exit(f"{a.case} es P2b: pasar --field-map con el mapa final")
     field = f"/spacecraft/fieldMap {a.field_map.resolve()}\n" if with_field else ""
-    seed1 = SEEDS[a.case]+seed_offset
+    seed1, _ = seeds(a.case, seed_offset)
     (work/"run.mac").write_text(MACRO.format(
         radius=SOURCE_RADIUS_M, world=SOURCE_RADIUS_M+1, gdml=REPO/"field"/"production"/"crewhat_niac_array.gdml",
         field=field, threads=a.threads, seed1=seed1, seed2=seed1+1, progress=max(events//20, 1),

@@ -335,16 +335,16 @@ nuevos).
 
 | # | Test | Qué protege |
 |---|---|---|
-| T1 | Distribución de cosα de los primarios = 2cosα (prueba KS con un macro de geantinos) | Muestreo angular |
-| T2 | Caja de prueba: cruces / esperado dentro de 3σ (hoy 1.010 ± 0.020) | Normalización πR² |
-| T3 | Sin campo: dosis en x=1 m equivalente a x=0 | Alineación de la malla |
+| T1 | Distribución de cosα de los primarios = 2cosα (prueba KS con un macro de geantinos) | Muestreo angular. **Implementado (2026-11-27)** sobre la función que usa el generador, sin Geant4: KS al 0.1% de cosα (CDF c²) y de la posición (cosθ y φ uniformes), y el modo radial (ctest `source_bias`, `tests/test_source_bias.cc`) |
+| T2 | Caja de prueba: cruces / esperado dentro de 3σ (hoy 1.010 ± 0.020) | Normalización πR². **Implementado (2026-11-27)** con geantinos (`/gun/species geantino`, sin interacciones): cubos de 50 cm en el centro y en x = 1 m, 8·10⁵ geantinos, σ = 0.6% (ctest `source_normalization`, `tests/verificacion_fuente/test_t2_t3_t10.py`) |
+| T3 | Sin campo: dosis en x=1 m equivalente a x=0 | Efectos de la posición del fantoma (en la v1, la malla fija en el origen; desde R10 la energía sale de los pasos y no depende de la malla). **Implementado (2026-11-27):** cuerpo entero, protones de 90–110 MeV, |r − 1| < 3·SE(r) con SE(r) ≤ 3% (detecta efectos de ~9% o más); mismo test que T2 |
 | T4 | Scorer por evento: S1 igual a la edep total; N igual a los primarios; S1/S2 de categoría iguales a los del archivo por evento; checkpoints acumulados | Estimador R1. **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`). La comparación de la varianza con la dispersión entre semillas es la prueba exploratoria de P2, no un test |
 | T5 | `ICRP110UserScoreWriter` divide por `joule` y agrega por órgano solo los depósitos de energía; otras magnitudes se vuelcan en su unidad | Unidades. **Implementado** (mismo test que T4) |
 | T6 | Agregador: dosis por primario (sin factor N), duplicados, energía fuera de grilla, N inconsistente, grillas mezcladas | **Implementado:** `tests/python/test_agregador_y_pesos.py`. Falta el caso de bins o puntos ausentes |
 | T7 | Σ_j w_sj / (πR²) = ∫Φ_s en el rango, con error relativo menor que 1e-6 | Pesos espectrales. **Implementado** para la grilla de bins (mismo archivo que T6) y para las funciones base de la curva de respuesta en los 6 casos (1e-9; cada peso, también contra su forma cerrada con flujo constante; `tests/python/test_posproceso.py`) |
-| T8 | Unicidad de semillas | Independencia |
+| T8 | Unicidad de semillas | Independencia. **Implementado (2026-11-27)** para los pilotos P0–P6: todas las semillas posibles hasta los límites de cada piloto son distintas, también entre pilotos, y menores que 2³¹; la única repetición es la CRN declarada de P6 (`tests/python/test_semillas.py`). Falta el registro de claves del barrido (tarea 8 de la hoja de ruta) |
 | T9 | El coordinator rechaza resultados sin procedencia válida | Mezcla de versiones |
-| T10 | Mismos primarios por event_id con CRN; reproducibilidad con binario/entorno/RNG fijados y tolerancia documentada para reducciones flotantes MT | Reproducibilidad |
+| T10 | Mismos primarios por event_id con CRN; reproducibilidad con binario/entorno/RNG fijados y tolerancia documentada para reducciones flotantes MT | Reproducibilidad. **Implementado (2026-11-27):** dos corridas con las mismas semillas y el fantoma en otra posición tienen la misma energía del primario por event_id; repetir con 2 hilos en vez de 4 da los mismos valores por evento (bit a bit) y las mismas sumas a 1e-12 (mismo test que T2) |
 | T11 | Tabla de w_T: la suma da 1 y los órganos coinciden con la lista de ICRP 103 | Dosis efectiva. **Implementado:** `test_posproceso.py` (suma 1, 13 restantes, masa de cada tejido en su sexo, E de un campo uniforme) y, en una corrida, E igual a Σ_T w_T H_T de las categorías de tejido (`test_t4_t5.py`) |
 | T12 | Perfil temporal de SEP: Σ_k Φ(E, t_k)·Δt reproduce la fluencia del evento usada en la sección 2, y la dosis acumulada final iguala a D_s del evento completo | Post-proceso temporal (sección 10) |
 | T13 | Q(L): Q ≥ 1; filas `_Q` y `S_DQ` iguales al archivo por evento; LET de protones frente a PSTAR (3%); valores de Q(L) de ICRP 60 | Dosis equivalente (R2). **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`) |

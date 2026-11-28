@@ -9,6 +9,11 @@
 // la alcanzan las direcciones de ley coseno, con peso 1/alfa). Ademas: la
 // media de los pesos es 1, ninguno pasa 1/alfa, y en el blanco el sesgo
 // reduce la varianza (la razon por la que existe).
+//
+// T1 de plan_barrido.md (seccion 8), con el mismo codigo: la posicion es
+// uniforme en la esfera (cos theta y phi uniformes) y cos alfa respecto de la
+// normal interior tiene densidad 2 cos alfa (CDF c^2), por Kolmogorov-Smirnov
+// al 0.1%; en modo radial, la direccion es exactamente -posicion/R.
 #include "SourceBias.hh"
 
 #include "G4ThreeVector.hh"
@@ -17,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace {
 
@@ -34,6 +40,51 @@ void Check(bool ok, const char* mode, const char* what, double got, double expec
 {
   std::printf("%-10s %-28s %.6g frente a %.6g (SE %.2g)%s\n", mode, what, got, expected, se, ok ? "" : "  FALLA");
   if (!ok) ++gFailures;
+}
+
+// Estadistico de Kolmogorov-Smirnov de la muestra x frente a la CDF cdf.
+template <class Cdf>
+double KolmogorovSmirnov(std::vector<double> x, Cdf cdf)
+{
+  std::sort(x.begin(), x.end());
+  const double n = static_cast<double>(x.size());
+  double d = 0.;
+  for (std::size_t i = 0; i < x.size(); ++i) {
+    const double f = cdf(x[i]);
+    d = std::max({d, (i + 1.)/n - f, f - i/n});
+  }
+  return d;
+}
+
+// T1: ley coseno y posicion uniforme (KS al 0.1%), y el modo radial.
+void CheckSourceLaw(double radius)
+{
+  const int n = 200000;
+  const double critical = std::sqrt(-std::log(0.0005)/2.)/std::sqrt(n);  // alfa = 0.001
+  std::vector<double> cosAlpha, cosTheta, phi;
+  double worstRadius = 0.;
+  for (int i = 0; i < n; ++i) {
+    G4ThreeVector pos, dir;
+    SampleSourcePoint(pos, dir, radius, true);
+    cosAlpha.push_back(-dir.dot(pos.unit()));
+    cosTheta.push_back(pos.cosTheta());
+    phi.push_back(pos.phi() < 0. ? pos.phi() + CLHEP::twopi : pos.phi());
+    worstRadius = std::max(worstRadius, std::abs(pos.mag()/radius - 1.));
+  }
+  const double dAlpha = KolmogorovSmirnov(cosAlpha, [](double c) { return c*c; });
+  const double dTheta = KolmogorovSmirnov(cosTheta, [](double c) { return 0.5*(c + 1.); });
+  const double dPhi = KolmogorovSmirnov(phi, [](double p) { return p/CLHEP::twopi; });
+  Check(dAlpha < critical, "T1", "KS de cos alfa (CDF c^2)", dAlpha, critical, 0.);
+  Check(dTheta < critical, "T1", "KS de cos theta (uniforme)", dTheta, critical, 0.);
+  Check(dPhi < critical, "T1", "KS de phi (uniforme)", dPhi, critical, 0.);
+  Check(worstRadius < 1e-12, "T1", "|pos|/R - 1", worstRadius, 0., 0.);
+  double worstRadial = 0.;
+  for (int i = 0; i < 1000; ++i) {
+    G4ThreeVector pos, dir;
+    SampleSourcePoint(pos, dir, radius, false);
+    worstRadial = std::max(worstRadial, (dir + pos/radius).mag());
+  }
+  Check(worstRadial < 1e-12, "T1", "radial: |dir + pos/R|", worstRadial, 0., 0.);
 }
 
 // Cuerda de la recta (pos, dir) en la esfera (c, b), con pos fuera de ella.
@@ -100,6 +151,7 @@ int main()
   }
   const double gain = chordVariance[0]/chordVariance[1];
   Check(gain > 100., "", "varianza en el blanco: sin/con", gain, 100., 0.);
+  CheckSourceLaw(R);
   if (gFailures) {
     std::printf("FALLA source_bias: %d comprobaciones\n", gFailures);
     return 1;

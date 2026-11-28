@@ -32,6 +32,7 @@ necesitan.
 | 7 | Sesgo de la fuente (R5 y fuente sesgada con mezcla defensiva), con test de que no sesga | P5; el mayor ahorro posible del barrido | Laptop | Hecho (2026-11-27): `/gun/biasSphere` (`include/SourceBias.hh`), pesos en `EventStats.tsv`, ctest `source_bias` y corrida sesgada en `event_stats`; P5 en `tests/p5_sesgo/`, con diseño en `plan_piloto.md`. Prueba en la laptop: con el campo de NIAC, apuntar al fantoma solo sirve desde ~3 GeV, así que el ahorro esperado está en la cola de alta energía de GCR y no en SEP |
 | 8 | Coordinator: decidir después de P3 si hace falta o si alcanza con repartir trabajos en el laboratorio; mientras tanto, claves de trabajo y procedencia que sirvan para los dos | El barrido | Laptop | Pendiente |
 | 9 | Unir `v2/campo-niac-biot-savart` a `main` (24 commits adelante el 2026-11-26) | Orden del repo | Laptop | Hecho (2026-11-27): `main` avanzó por fast-forward con los 31 commits (`main` no tenía commits propios); el trabajo sigue en `main` |
+| 10 | Tests automáticos que faltaban de `plan_barrido.md` (sección 8): T1–T3, T8 y T10 (T9 va con la tarea 8; T12 solo si se decide D8) | Regresión de la fuente, la normalización, las semillas y la reproducibilidad antes de las corridas reutilizables | Laptop | Hecho (2026-11-27): T1 en el ctest `source_bias`; T2, T3 y T10 en el ctest `source_normalization` (~2 min; geantinos con `/gun/species geantino`); T8 en `tests/python/test_semillas.py`, con límites de semillas y partes en P0 y P1 |
 
 ## Próxima sesión de laboratorio
 

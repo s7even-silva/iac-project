@@ -46,6 +46,7 @@ class ICRP110PhantomGeneratorMessenger;
 // fisicos W[s] se hace en Python leyendo el ICRP110.out de cada corrida,
 // ver scripts/run_organ_sweep.py y scripts/aggregate_organ_doses.py).
 // /gun/phase max|min (fase del ciclo solar; SEP min = Feb 1956, SEP max = Oct 1989)
+// /gun/species geantino: sin interacciones, solo para el test T2 (fluencia).
 class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorAction
 {
   public:

@@ -50,6 +50,7 @@ sys.path.insert(0, str(HERE))
 import organos_p0  # noqa: E402  (agrega scripts/ a sys.path)
 import procedencia  # noqa: E402
 BASE_SEED = 20261001_50  # solo P0
+MAX_SEEDS = 50  # semillas por punto: así P0 queda bajo 2026150166, lejos del bloque de P3 (T8)
 SHIP_RADIUS_M, SHIP_HALF_LENGTH_M, HULL_CM = 0.6, 1.0, 0.001
 SOURCE_R_CM = math.hypot(SHIP_RADIUS_M*100, SHIP_HALF_LENGTH_M*100)+HULL_CM+20.0
 # Candidatos (plan_piloto.md, P0: 4–6 energías entre 100 MeV/n y 10 GeV/n);
@@ -57,6 +58,14 @@ SOURCE_R_CM = math.hypot(SHIP_RADIUS_M*100, SHIP_HALF_LENGTH_M*100)+HULL_CM+20.0
 POINTS = [("proton", e) for e in (100.0, 300.0, 1000.0, 3000.0, 10000.0)] + \
          [("alpha", e) for e in (100.0, 1000.0, 10000.0)]
 SPECIES = {"proton": "GCR_H", "alpha": "GCR_He"}
+
+
+def seeds(i, s):
+    """Semillas de la corrida s del punto i: 150-165 de cada millar desde 2026100000 (T8)."""
+    if not 0 <= s < MAX_SEEDS:
+        raise ValueError(f"hasta {MAX_SEEDS} semillas por punto")
+    seed1 = BASE_SEED+1000*s+2*i
+    return seed1, seed1+1
 
 MACRO = """\
 /phantom/setPhantomSex male
@@ -97,6 +106,8 @@ def run(a):
     unknown = set(a.points or []) - set(names)
     if unknown:
         raise SystemExit(f"Puntos desconocidos: {sorted(unknown)}; válidos: {names}")
+    if not 1 <= a.seeds <= MAX_SEEDS:
+        raise SystemExit(f"--seeds entre 1 y {MAX_SEEDS}")
     for i, (particle, energy) in enumerate(POINTS):
         if a.points and names[i] not in a.points:
             continue  # la semilla depende de i, no del filtro: repartir puntos no las cambia
@@ -108,7 +119,7 @@ def run(a):
             for name in ("ICRPdata", "data"):
                 if not (work/name).exists():
                     (work/name).symlink_to(build/name)
-            seed1 = BASE_SEED+1000*s+2*i
+            seed1, _ = seeds(i, s)
             (work/"run.mac").write_text(MACRO.format(
                 ship_r=SHIP_RADIUS_M, ship_l=SHIP_HALF_LENGTH_M, hull=HULL_CM, threads=a.threads,
                 seed1=seed1, seed2=seed1+1, progress=max(a.events//4, 1), species=SPECIES[particle],

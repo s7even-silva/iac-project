@@ -259,8 +259,9 @@ de su primario (línea `# pesos_primarios` de `EventStats.tsv` y columna
 corrida de AF del ctest `event_stats`, que va con la fuente sesgada.
 
 Pendientes:
-- tests T1–T3, T8–T10 y T12 (T7 con funciones base y T11: hechos el
-  2026-11-26 con el post-proceso, `scripts/posproceso.py`);
+- tests T9 (el coordinator, tarea 8 de la hoja de ruta) y T12 (solo con
+  D8). T1–T3, T8 y T10 se hicieron el 2026-11-27 (`plan_barrido.md`,
+  sección 8); T7 con funciones base y T11, el 2026-11-26;
 - la integración en el coordinator. La de `run_organ_sweep.py` ya está
   hecha (`--event-stats`).
 

@@ -16,12 +16,15 @@ ICRP110PhantomGeneratorMessenger::ICRP110PhantomGeneratorMessenger(ICRP110Phanto
   fDir->SetGuidance("Comandos del generador de eventos GCR/SEP (una especie por corrida).");
 
   fSpeciesCmd = new G4UIcmdWithAString("/gun/species", this);
-  fSpeciesCmd->SetGuidance("Especie primaria de la corrida: GCR_H|GCR_He|SEP_p.");
+  fSpeciesCmd->SetGuidance("Especie primaria de la corrida: GCR_H|GCR_He|SEP_p, o geantino (sin "
+      "interacciones, para medir la fluencia de la fuente en la geometria real: test T2).");
   fSpeciesCmd->SetParameterName("species", false);
+  fSpeciesCmd->SetCandidates("GCR_H GCR_He SEP_p geantino");
 
   fPhaseCmd = new G4UIcmdWithAString("/gun/phase", this);
   fPhaseCmd->SetGuidance("Fase del ciclo solar: max|min.");
   fPhaseCmd->SetParameterName("phase", false);
+  fPhaseCmd->SetCandidates("max min");
 
   fFixedEnergyCmd = new G4UIcmdWithADouble("/gun/fixedEnergyMeV", this);
   fFixedEnergyCmd->SetGuidance("Bins de produccion (ver scripts/energy_bins.py): fija la energia de "

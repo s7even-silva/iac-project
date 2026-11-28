@@ -270,7 +270,7 @@ OLTARIS (`data/sources/oltaris/`, copiados a `build/data/` por CMake) con
 `SpectrumSampler`. Comandos (Idle, después de `/run/initialize`):
 
 ```text
-/gun/species GCR_H|GCR_He|SEP_p
+/gun/species GCR_H|GCR_He|SEP_p|geantino   # geantino: sin interacciones, solo para el test T2
 /gun/phase max|min
 /gun/fixedEnergyMeV <valor>   # opcional -- MeV/amu (GCR_H|GCR_He) o MeV (SEP_p)
 /gun/energyRangeMeV <low> <high>   # opcional (R8) -- mismas unidades; excluyente con el anterior

@@ -32,6 +32,9 @@ python3 p0_icrp116.py run --out-dir DIR --events 3000000 --seeds 1 --threads 20
 python3 p0_icrp116.py analyze --out-dir DIR
 ```
 
+`--seeds` admite hasta 50 semillas por punto (con más, las semillas
+invadirían el bloque de P3; `tests/python/test_semillas.py`).
+
 `run` salta los puntos que ya tienen `EventStats.tsv`, así que una corrida
 cortada se retoma con el mismo comando. `--points proton_1000 alpha_100`
 corre solo esos puntos, para repartirlos entre PCs del laboratorio; la
