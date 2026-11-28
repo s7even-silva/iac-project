@@ -31,11 +31,12 @@ necesitan.
 | 6 | Scripts de P3, P4 y P6 con diseño fijado antes de correr y test sintético (el diseño de P3 en el plan es de la v1) | Correr esos pilotos apenas aprueben P1 y P2 | Laptop | Hecho (2026-11-26): `tests/p3_costo/`, `tests/p4_grilla/`, `tests/p6_eta/`, con `scripts/corrida_v2.py` común; diseños en `plan_piloto.md` |
 | 7 | Sesgo de la fuente (R5 y fuente sesgada con mezcla defensiva), con test de que no sesga | P5; el mayor ahorro posible del barrido | Laptop | Hecho (2026-11-27): `/gun/biasSphere` (`include/SourceBias.hh`), pesos en `EventStats.tsv`, ctest `source_bias` y corrida sesgada en `event_stats`; P5 en `tests/p5_sesgo/`, con diseño en `plan_piloto.md`. Prueba en la laptop: con el campo de NIAC, apuntar al fantoma solo sirve desde ~3 GeV, así que el ahorro esperado está en la cola de alta energía de GCR y no en SEP |
 | 8 | Coordinator: decidir después de P3 si hace falta o si alcanza con repartir trabajos en el laboratorio; mientras tanto, claves de trabajo y procedencia que sirvan para los dos | El barrido | Laptop | Pendiente |
-| 9 | Unir `v2/campo-niac-biot-savart` a `main` (24 commits adelante el 2026-11-26) | Orden del repo | Laptop | Pendiente |
+| 9 | Unir `v2/campo-niac-biot-savart` a `main` (24 commits adelante el 2026-11-26) | Orden del repo | Laptop | Hecho (2026-11-27): `main` avanzó por fast-forward con los 31 commits (`main` no tenía commits propios); el trabajo sigue en `main` |
 
 ## Próxima sesión de laboratorio
 
-- **Antes:** `git pull` y `cmake --build build` en cada PC (lista de física
+- **Antes:** `git checkout main`, `git pull` y `cmake --build build` en cada PC
+  (desde el 2026-11-27 todo está en `main`; lista de física
   `QGSP_INCLXX_HP` desde el 2026-11-03).
 - **P0b y P1 paso 3:** no dependen de R2; se pueden correr en cualquier
   momento (`plan_piloto.md`, P0b y «Diseño del paso 3»).

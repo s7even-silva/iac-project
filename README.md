@@ -181,8 +181,9 @@ hay permisos de administrador):
   (niveles propuestos en `field/README.md`). Al final, las
   `validacion.json` de cada PC se juntan con
   `validate_volumetric_field.py --tendencia`.
-- **Antes de correr Geant4 (desde el 2026-11-03):** `git pull` y
-  `cmake --build build` en cada PC (o una imagen nueva). El binario usa
+- **Antes de correr Geant4 (desde el 2026-11-03):** `git checkout main`,
+  `git pull` y `cmake --build build` en cada PC (o una imagen nueva). Desde
+  el 2026-11-27, `main` tiene todo lo de la rama `v2/campo-niac-biot-savart`. El binario usa
   ahora `QGSP_INCLXX_HP`, y los scripts de P1 y P2 se niegan a correr con
   un binario anterior o con sondas hechas con otra lista.
 - **Geant4 (P0b, P1 paso 3 y P2):** un punto de energía o una semilla por PC.

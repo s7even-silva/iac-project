@@ -180,6 +180,10 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     DDCC de PHITS (JAEA): coeficientes ISO con dosis absorbida y dosis
     equivalente con Q(L) para iones de Li a Ni en los fantomas de ICRP 110,
     referencia para validar Q(L) y para un P0 de iones pesados.
+- **2026-11-27: la rama `v2/campo-niac-biot-savart` se unió a `main`**
+  (fast-forward, sin commit de merge: `main` no tenía commits propios).
+  Trae el campo de NIAC, los pilotos P0–P6 y el scorer v2. El trabajo sigue
+  en `main`; en las PCs del laboratorio, `git checkout main` y `git pull`.
 - **2026-11-27: fuente sesgada (R5) y P5 preparado.**
   - `/gun/biasSphere r alfa` (`include/SourceBias.hh`): una fracción
     1 − alfa de los primarios apunta a una esfera de radio r centrada en el
