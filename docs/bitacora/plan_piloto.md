@@ -250,8 +250,15 @@ tests en el ctest `event_stats` (`tests/scorer_por_evento/README.md`):
 - R3 y R4: energía por tipo de partícula y por origen
   (`EventStatsOrigen.tsv`).
 
+**Estado (2026-11-27).** R5: el scorer ya multiplicaba cada depósito por el
+peso de su traza; ahora registra los pesos de los primarios (suma, suma de
+cuadrados, mínimo y máximo) y las trazas que nacen con un peso distinto del
+de su primario (línea `# pesos_primarios` de `EventStats.tsv` y columna
+`peso_primario` del archivo por evento). La fuente sesgada
+(`/gun/biasSphere`) es la que evalúa P5. Tests: ctest `source_bias` y la
+corrida de AF del ctest `event_stats`, que va con la fuente sesgada.
+
 Pendientes:
-- R5 (pesos, con el sesgo de la fuente de P5);
 - tests T1–T3, T8–T10 y T12 (T7 con funciones base y T11: hechos el
   2026-11-26 con el post-proceso, `scripts/posproceso.py`);
 - la integración en el coordinator. La de `run_organ_sweep.py` ya está
@@ -1309,6 +1316,106 @@ depósito por corrida, la cobertura queda en 0.16–0.50.
 - **Bloquea:** usar el sesgo en el barrido. Sin aprobar, se usa ley coseno
   pura.
 
+#### Diseño de P5 (2026-11-27, fijado antes de correr)
+
+`tests/p5_sesgo/p5_sesgo.py` (README en esa carpeta).
+- **Sesgo** (`/gun/biasSphere r alfa`, `include/SourceBias.hh`): una
+  fracción 1 − α de los primarios apunta, uniforme en ángulo sólido, a una
+  esfera de radio r centrada en el fantoma; el resto sigue la ley coseno.
+  Cada primario lleva el peso w = p_coseno/p_mezcla ≤ 1/α, y sus
+  secundarias lo heredan. La mezcla es positiva donde la ley coseno lo es
+  (mezcla defensiva, Hesterberg 1995), así que la estimación es insesgada
+  con o sin campo; con la energía cambia solo la eficiencia. Verificado sin
+  Geant4 (ctest `source_bias`: fluencia de Cauchy en esferas de prueba en
+  el blanco, alrededor y lejos de él, y media de los pesos 1) y en una
+  corrida (ctest `event_stats`: herencia de los pesos y malla ponderada).
+- **Candidatos:** r = 1 m (contiene a AM y a AF, de semidiagonales 0.94 y
+  0.89 m) con α = 0.5 y α = 0.9. Lo que llega desde fuera del cono se
+  muestrea con peso 1/α, y la prueba en la laptop (abajo) muestra que no es
+  poco (el campo a baja energía, las cascadas a alta), así que no se
+  prueba α < 0.5.
+- **Puntos, configuraciones y referencia:** los de P3 (`especies.GRID` en
+  escudo x = 0, escudo x = 4 m y control x = 0), con E con Q(L) del fantoma
+  AM. La referencia de cada uno son todas sus corridas de P3 combinadas
+  (ley coseno): P5 no corre ley coseno. Un punto sin referencia que pase D4
+  no entra.
+- **Pasos:**
+  1. sonda de 2000 primarios sesgados por punto, configuración y candidato,
+     con la ganancia estimada G = σ_ref²·c_ref/(σ_b²·c_b) (σ por primario,
+     c en segundos de núcleo por primario); si G < 2 o la sonda no ve
+     depósitos, «no conviene» y no se corre más;
+  2. `plan`: M_b = max(1.25·(2σ_b/SE_ref)², 400/f_b), la mitad del SE de
+     la referencia; da el costo y el SE esperado de ε̄ antes de correr;
+  3. corrida de M_b primarios, con rondas extra del doble y otra semilla
+     que se combinan con las anteriores (no se descarta ninguna), hasta que
+     E pase D4, 3 rondas como máximo.
+- **Cada corrida comprueba sus pesos** (`corrida_v2.weights_ok`): ninguna
+  traza con un peso distinto del de su primario, media de los pesos a
+  menos de 5 SE de 1, ninguno sobre 1/α y el sesgo anotado en la
+  procedencia.
+- **Equivalencia, por candidato:** ε = D_b/D_ref − 1 en cada punto y
+  configuración (método delta) y su media ε̄ con pesos 1/SE². Aprueba si el
+  IC95 de ε̄ queda dentro de ±B (D3) y ninguna comparación supera el z de
+  Bonferroni (0.05 repartido entre todas). Una corrida que no pasa D4 no
+  entra. Se reporta si SE(ε̄) > B/4 (falta precisión). El sesgo es el mismo
+  código en todos los puntos, por eso alcanza una prueba conjunta;
+  Bonferroni detecta un desvío grande en un punto aislado.
+- **Ganancia:** G con IC95 en escala log, Var(ln G) ≈ VOV_ref + VOV_b.
+- **Decisión por punto:** entre los candidatos aprobados, el de mayor G
+  mínimo en las tres configuraciones, si el extremo inferior del IC95 de G
+  supera 1 en las tres; si no, ley coseno. La fuente es la misma en las
+  tres para que escudo y control sigan con los mismos primarios (CRN de
+  P6).
+- **En el barrido:** en los puntos con sesgo, σ_j y c_j de la asignación
+  salen de P5, no de P3.
+- **Semillas, solo de P5:** 2026600000 + 20000·(ronda − 1) +
+  10000·candidato + 300·punto + 100·configuración + 2·etapa (etapa 0 sonda,
+  1 corrida; punto, el índice de P3).
+- **Costo:** lo da `plan` después de las sondas. Las sondas son baratas
+  salvo a 100 GeV (~1.5 s-núcleo por primario sesgado).
+- **Supuestos declarados:** solo AM; el blanco se centra en la caja del
+  fantoma; la referencia combina corridas de P3 que siguieron una regla de
+  parada (igual que P4).
+
+#### Prueba en la laptop (2026-11-27, exploratoria, no es P5)
+
+GCR_H, R = 16 m, fantoma AM en x = 0, mapa candidato; sesgo con r = 1 m y
+α = 0.5 salvo donde se indica; semillas fuera de los bloques de los
+pilotos. «Con depósito»: eventos con depósito en E. La mitad de los
+primarios sesgados apunta al blanco.
+
+| Energía | Campo | Fuente | Primarios | Con depósito | s-núcleo por primario |
+|---|---|---|---|---|---|
+| 150 MeV | sí | ley coseno (sonda de P3) | 200 000 | 91 | 0.0046 |
+| 150 MeV | sí | sesgada | 500 | 1 | 0.0064 |
+| 150 MeV | no | sesgada | 500 | 29 | 0.0054 |
+| 1 GeV | sí | sesgada | 2000 | 25 | 0.026 |
+| 1 GeV | sí | sesgada, r = 3 m | 2000 | 13 | 0.017 |
+| 1 GeV | no | sesgada | 300 | 16 | 0.022 |
+| 3 GeV | sí | sesgada | 2000 | 75 | 0.050 |
+| 3 GeV | sí | sesgada, r = 3 m | 2000 | 24 | 0.045 |
+| 10 GeV | sí | ley coseno | 1000 | 2 | 0.090 |
+| 10 GeV | sí | sesgada | 300 | 16 | 0.147 |
+| 100 GeV | sí | ley coseno | 600 | 7 | 0.88 |
+| 100 GeV | sí | sesgada | 300 | 27 | 1.51 |
+
+- **Sin campo, apuntar funciona a cualquier energía:** deposita ~11% de los
+  primarios apuntados.
+- **Con el campo de NIAC, apuntar en línea recta solo funciona desde unos
+  3 GeV:** a 150 MeV el campo desvía a los protones mucho más que el
+  semiángulo del cono (3.6° a 16 m) y casi ninguno de los apuntados llega;
+  a 1 GeV llega el 2.5%; desde 3 GeV, 7–18%, como sin campo. Una esfera de
+  3 m no mejora a 1–3 GeV.
+- **A 100 GeV, con ley coseno, ya deposita el 1.2% de los primarios**,
+  unas 25 veces la fracción de 150 MeV (con 7 eventos, una cifra gruesa):
+  son cascadas en el casco y las bobinas que alcanzan al fantoma desde
+  fuera del cono. Por eso los candidatos no bajan de α = 0.5.
+- Son conteos, no varianzas: no dan G. Coincide con lo que esperaba el plan
+  (ganancia grande a alta energía, ninguna a baja), ahora con el corte
+  medido: el sesgo servirá en la cola de alta energía de GCR, que es la más
+  cara por primario, y no en SEP ni en GCR bajo ~1 GeV con el campo
+  encendido.
+
 ### P6 — Precisión del endpoint escudo frente a control
 
 Equivale a la Fase 10.
@@ -1389,6 +1496,10 @@ radioterapia, los archivos de espacio de fases).
   para cualquier fantoma futuro. La etapa 2 (el fantoma) se paga igual
   por cada caso. Cuánto se ahorra depende de cuál de las dos etapas domina
   el costo, y eso lo mide la validación.
+- **Relación con P5 (2026-11-27):** con el campo, el sesgo de la fuente
+  solo ahorra desde unos 3 GeV (prueba en la laptop, P5). Por debajo, el
+  ahorro posible es el de P7. Las dos técnicas se combinan: la etapa 1 ya
+  guarda el peso de cada partícula.
 - **Costo y trabajo:**
   - el almacenamiento (decenas a cientos de GB en todo el barrido) se mide
     en la primera corrida;
@@ -1406,6 +1517,9 @@ D1–D9 + scorer nuevo
    │      (lab., 32 GB/PC)  │   P5 (sesgo) ────────────────┘
    └─ P2 (estimador, sin campo) ─┘
 ```
+
+P4 y P5 usan las corridas de P3: P4, como puntos de su curva; P5, como
+referencia con ley coseno.
 
 **Camino crítico:** P1 (desde el paso 0, geometría de NIAC) → mapa Elmer
 final → P3/P4/P5 → P6. Lo que no usa

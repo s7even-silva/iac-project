@@ -259,6 +259,12 @@ extra casi no tocan material. Formas de evitar la penalización:
   (solo pierde eficiencia a baja energía) y hace el costo casi independiente
   de R. Requisito: que el scorer multiplique por el peso de la traza
   (`G4PSEnergyDeposit` lo hace; verificar con una prueba).
+  **Implementado el 2026-11-27** (`/gun/biasSphere`, mezcla defensiva
+  hacia una esfera centrada en el fantoma; el scorer por evento y
+  `G4PSEnergyDeposit` multiplican por el peso, verificado en el ctest
+  `event_stats`). Con el campo de NIAC la pérdida de eficiencia a baja
+  energía es total: a 150 MeV casi ningún primario apuntado llega al
+  fantoma, y apuntar solo funciona desde unos 3 GeV (`plan_piloto.md`, P5).
 - **Dos etapas con archivo de espacio de fases.** Etapa 1: transporte desde
   la esfera grande hasta una superficie que envuelva el casco, guardando las
   partículas que la cruzan. Etapa 2: casco + fantoma a partir de ese archivo.

@@ -24,6 +24,7 @@
 #include "G4UserTrackingAction.hh"
 #include "globals.hh"
 
+#include <limits>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -81,7 +82,8 @@ class EventStatsRun : public G4Run {
   void Write() const;
   // Cada paso: trazas cortadas (R6) y energia en los voxels del fantoma (R2).
   void AddStep(const G4Step* step);
-  // Cada traza al empezar: su origen (R4), heredado si nace en el fantoma.
+  // Cada traza al empezar: su origen (R4), heredado si nace en el fantoma, y
+  // su peso (R5).
   void StartTrack(const G4Track* track);
   // La corrida con EventStats de este hilo, o nullptr si no esta activo.
   static EventStatsRun* Current();
@@ -121,6 +123,11 @@ class EventStatsRun : public G4Run {
   std::unique_ptr<LetTable> fLetTable;
   std::vector<std::pair<G4long, std::vector<G4double>>> fPerEvent;
   G4double fTruncatedTracks = 0, fTruncatedPrimaries = 0, fTruncatedEnergy = 0;
+  // R5: pesos de los primarios (suma, suma de cuadrados, minimo y maximo) y
+  // trazas que nacen con un peso distinto del de su primario (deberian ser 0).
+  G4double fWeightSum = 0, fWeightSum2 = 0, fWeightMin = std::numeric_limits<G4double>::infinity(),
+           fWeightMax = 0, fForeignWeightTracks = 0;
+  G4double fEventWeight = 1.;  // peso del primario del evento en curso
 };
 
 // Pasa cada paso a la corrida con EventStats de su hilo: cuenta las trazas

@@ -61,6 +61,11 @@ if(BUILD_TESTING)
   add_test(NAME spectrum_sampler COMMAND test_spectrum_sampler)
   set_tests_properties(spectrum_sampler PROPERTIES WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
     PASS_REGULAR_EXPRESSION "OK spectrum_sampler")
+  # R5/P5: la fuente sesgada da la misma fluencia que la ley coseno.
+  add_executable(test_source_bias tests/test_source_bias.cc)
+  target_link_libraries(test_source_bias ${Geant4_LIBRARIES})
+  add_test(NAME source_bias COMMAND test_source_bias)
+  set_tests_properties(source_bias PROPERTIES PASS_REGULAR_EXPRESSION "OK source_bias")
   # The expected outcome is a fatal G4Exception (abort); sh keeps ctest from
   # counting the signal as a failure, so only the message decides.
   add_test(NAME field_map_covers_source

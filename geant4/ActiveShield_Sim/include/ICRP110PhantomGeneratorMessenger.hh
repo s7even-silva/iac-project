@@ -26,4 +26,5 @@ private:
   G4UIcmdWithADouble* fFixedEnergyCmd;
   G4UIcommand* fEnergyRangeCmd;
   G4UIcmdWithAString* fAngularCmd;
+  G4UIcommand* fBiasCmd;
 };

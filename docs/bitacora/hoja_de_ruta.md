@@ -29,7 +29,7 @@ necesitan.
 | 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Hecho (2026-11-26), con R3/R4. La energía sale de los pasos (no de la malla). Falta que el coordinator exija la procedencia (T9, tarea 8) |
 | 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Hecho (2026-11-26): `scripts/posproceso.py`, `tejidos.py` (E como categoría del scorer), `especies.py`; tests en `tests/python/test_posproceso.py` |
 | 6 | Scripts de P3, P4 y P6 con diseño fijado antes de correr y test sintético (el diseño de P3 en el plan es de la v1) | Correr esos pilotos apenas aprueben P1 y P2 | Laptop | Hecho (2026-11-26): `tests/p3_costo/`, `tests/p4_grilla/`, `tests/p6_eta/`, con `scripts/corrida_v2.py` común; diseños en `plan_piloto.md` |
-| 7 | Sesgo de la fuente (R5 y fuente sesgada con mezcla defensiva), con test de que no sesga | P5; el mayor ahorro posible del barrido | Laptop | Pendiente |
+| 7 | Sesgo de la fuente (R5 y fuente sesgada con mezcla defensiva), con test de que no sesga | P5; el mayor ahorro posible del barrido | Laptop | Hecho (2026-11-27): `/gun/biasSphere` (`include/SourceBias.hh`), pesos en `EventStats.tsv`, ctest `source_bias` y corrida sesgada en `event_stats`; P5 en `tests/p5_sesgo/`, con diseño en `plan_piloto.md`. Prueba en la laptop: con el campo de NIAC, apuntar al fantoma solo sirve desde ~3 GeV, así que el ahorro esperado está en la cola de alta energía de GCR y no en SEP |
 | 8 | Coordinator: decidir después de P3 si hace falta o si alcanza con repartir trabajos en el laboratorio; mientras tanto, claves de trabajo y procedencia que sirvan para los dos | El barrido | Laptop | Pendiente |
 | 9 | Unir `v2/campo-niac-biot-savart` a `main` (24 commits adelante el 2026-11-26) | Orden del repo | Laptop | Pendiente |
 
@@ -44,6 +44,8 @@ necesitan.
   llega a 30). D4 se fijó mirando solo la dosis absorbida.
 - **P0b:** con el binario del 2026-11-26 o posterior, las mismas corridas
   validan Q(L) contra DDCC (criterio fijado el 2026-11-26).
+- **P5:** después de P3, porque usa sus corridas como referencia; las
+  sondas son baratas salvo a 100 GeV.
 - **Opcional:** el nivel de confirmación de Elmer (margen 4 m, aire
   0.10 m; `plan_piloto.md`, P1 paso 2).
 

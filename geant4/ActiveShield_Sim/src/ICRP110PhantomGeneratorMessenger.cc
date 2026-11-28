@@ -5,6 +5,7 @@
 #include "G4UIcmdWithADouble.hh"
 #include "G4UIcommand.hh"
 #include "G4UIparameter.hh"
+#include "G4SystemOfUnits.hh"
 
 #include <sstream>
 
@@ -43,6 +44,19 @@ ICRP110PhantomGeneratorMessenger::ICRP110PhantomGeneratorMessenger(ICRP110Phanto
       "cosine (ley coseno; la unica compatible con el peso pi*R^2*flujo).");
   fAngularCmd->SetParameterName("mode", false);
   fAngularCmd->SetCandidates("radial cosine");
+
+  fBiasCmd = new G4UIcommand("/gun/biasSphere", this);
+  fBiasCmd->SetGuidance("Sesgo de la fuente (R5, P5): una fraccion 1 - alfa de los primarios apunta, "
+      "uniforme en angulo solido, a una esfera de radio r (m) centrada en el fantoma; el resto sigue "
+      "la ley coseno. Cada primario lleva el peso p_coseno/p_mezcla (<= 1/alfa), que deja insesgada "
+      "la estimacion con o sin campo. Necesita /gun/angularDistribution cosine. Sin este comando, "
+      "sin sesgo.");
+  auto* radius = new G4UIparameter("r", 'd', false);
+  radius->SetParameterRange("r > 0.");
+  fBiasCmd->SetParameter(radius);
+  auto* alpha = new G4UIparameter("alfa", 'd', false);
+  alpha->SetParameterRange("alfa > 0. && alfa <= 1.");
+  fBiasCmd->SetParameter(alpha);
 }
 
 ICRP110PhantomGeneratorMessenger::~ICRP110PhantomGeneratorMessenger()
@@ -52,6 +66,7 @@ ICRP110PhantomGeneratorMessenger::~ICRP110PhantomGeneratorMessenger()
   delete fFixedEnergyCmd;
   delete fEnergyRangeCmd;
   delete fAngularCmd;
+  delete fBiasCmd;
   delete fDir;
 }
 
@@ -61,6 +76,12 @@ void ICRP110PhantomGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Strin
   else if (command == fPhaseCmd) fGenerator->SetPhase(newValue);
   else if (command == fFixedEnergyCmd) fGenerator->SetFixedEnergy(fFixedEnergyCmd->GetNewDoubleValue(newValue));
   else if (command == fAngularCmd) fGenerator->SetAngularDistribution(newValue);
+  else if (command == fBiasCmd) {
+    std::istringstream values(newValue);
+    G4double radius = 0., alpha = 1.;
+    values >> radius >> alpha;
+    fGenerator->SetBias(radius * m, alpha);
+  }
   else if (command == fEnergyRangeCmd) {
     std::istringstream values(newValue);
     G4double low = 0., high = 0.;

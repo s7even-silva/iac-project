@@ -59,6 +59,9 @@ class ICRP110PhantomConstruction : public G4VUserDetectorConstruction
 
      G4VPhysicalVolume* GetMotherVolume() {return fMotherVolume;}
      G4VPhysicalVolume* GetPhantumContainer() {return fPhantomContainer;}
+     // Centro de la caja de voxels del fantoma en el mundo (la nave esta en
+     // el origen); el sesgo de la fuente (R5) apunta ahi.
+     G4ThreeVector GetPhantomCentre() const {return fPhantomContainer->GetTranslation();}
 
      inline G4int GetNumberVoxelX(){return fNVoxelX;};
      inline G4int GetNumberVoxelY() {return fNVoxelY;};

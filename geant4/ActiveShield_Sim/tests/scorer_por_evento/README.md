@@ -52,6 +52,16 @@ traen pesos en 1/kg (su masa en `.masses.tsv` es 1): en las filas `_Q`,
 depósito; con `/gun/energyRangeMeV` (estratos de la referencia de P4) es la
 energía muestreada.
 
+**Pesos (R5, 2026-11-27).** Cada depósito se multiplica por el peso de su
+traza (1 sin sesgo de la fuente; con `/gun/biasSphere`, el del primario,
+que heredan sus secundarias). `EventStats.tsv` lleva la línea
+`# pesos_primarios` con la suma, la suma de cuadrados, el mínimo y el
+máximo de los pesos de los primarios, y las trazas que nacieron con un
+peso distinto del de su primario (tienen que ser 0). Con sesgo, la media de
+los pesos (suma/events_total) es 1 dentro de su SE. El archivo por evento
+lleva la columna `peso_primario`. `scripts/corrida_v2.py` (`weights_ok`)
+comprueba todo esto en cada corrida de los pilotos.
+
 **Procedencia (R9).** El binario imprime en `run.log` su commit de git
 («Git commit: ...», tomado al compilar, con «-sucio» si había cambios sin
 commitear), y `EventStats.tsv` lleva líneas `# procedencia` con el commit, la
@@ -103,7 +113,7 @@ encabezado trae el contador de trazas cortadas por el límite de longitud de
 
 | Archivo | Qué hace |
 |---|---|
-| `test_t4_t5.py` | T4/T5, T13 y el resto del scorer v2 (ctest `event_stats`, ~40 s). Compara S1 con `ICRP110.out` y S1/S2 con el archivo por evento, comprueba que los checkpoints sean acumulados y que `trackLength` salga en mm. T13 (Q(L)): Q ≥ 1, filas `_Q` y `S_DQ` frente al archivo por evento, LET de protones frente a PSTAR (3%) y valores de Q(L). Además: el desglose por origen suma la energía de cada órgano (R3/R4), la procedencia está en la cabecera (R9), y una corrida corta con el fantoma AF y un estrato de energía concuerda con su malla y deja las energías dentro del estrato (R10, R8). |
+| `test_t4_t5.py` | T4/T5, T13 y el resto del scorer v2 (ctest `event_stats`, ~40 s). Compara S1 con `ICRP110.out` y S1/S2 con el archivo por evento, comprueba que los checkpoints sean acumulados y que `trackLength` salga en mm. T13 (Q(L)): Q ≥ 1, filas `_Q` y `S_DQ` frente al archivo por evento, LET de protones frente a PSTAR (3%) y valores de Q(L). Además: el desglose por origen suma la energía de cada órgano (R3/R4), la procedencia está en la cabecera (R9), y una corrida corta con el fantoma AF, un estrato de energía y la fuente sesgada concuerda con su malla (que también pondera con el peso), deja las energías dentro del estrato y tiene pesos de media 1 que todas las trazas heredan (R10, R8, R5). |
 | `prueba_lotes.py` | Lo mismo partiendo una corrida grande en K lotes por `event_id`, en casos difíciles (SEP cerca del corte, alfas, 10 GeV). Mide ρ, la cobertura del IC95 de una sola corrida y la fracción de corridas que subestiman su SE a menos de la mitad. Con `diagnose` valida la VOV como autodiagnóstico. Resultados en `resultados/lotes_casco_2026-10-01.csv` y `resultados/diagnostico_vov_casco_2026-10-01.csv`. ~30 min. |
 | `prueba_atajo_intrarun.py` | Prueba exploratoria del atajo intra-run: SE de una corrida frente a la dispersión entre K semillas, y lo mismo con el Camino B histórico. Resultado del 2026-10-01 en `resultados/` y en `plan_piloto.md` (P2). ~15 min con K=10, M=20000 y 2 hilos. |
 

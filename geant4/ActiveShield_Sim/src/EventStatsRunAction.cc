@@ -395,12 +395,14 @@ void EventStatsRun::RecordEvent(const G4Event* event)
     fCategoriesQ[segment].sdq[c] += dq;
   }
   if (!fConfig.perEventFile.empty()) {
-    // R8: energia cinetica del primario, para analizar la respuesta dentro de un estrato.
+    // R8: energia cinetica del primario, para analizar la respuesta dentro de un estrato;
+    // R5: su peso.
     const G4PrimaryVertex* vertex = event->GetPrimaryVertex(0);
     const G4PrimaryParticle* primary = vertex ? vertex->GetPrimary(0) : nullptr;
     std::vector<G4double> row(fEventCategory);
     row.insert(row.end(), fEventCategoryQ.begin(), fEventCategoryQ.end());
     row.push_back(primary ? primary->GetKineticEnergy() / MeV : std::numeric_limits<G4double>::quiet_NaN());
+    row.push_back(fEventWeight);
     fPerEvent.emplace_back(eventId, std::move(row));
   }
   std::fill(fEventCategory.begin(), fEventCategory.end(), 0.);
@@ -425,6 +427,11 @@ void EventStatsRun::Merge(const G4Run* run)
   fTruncatedTracks += other->fTruncatedTracks;
   fTruncatedPrimaries += other->fTruncatedPrimaries;
   fTruncatedEnergy += other->fTruncatedEnergy;
+  fWeightSum += other->fWeightSum;
+  fWeightSum2 += other->fWeightSum2;
+  fWeightMin = std::min(fWeightMin, other->fWeightMin);
+  fWeightMax = std::max(fWeightMax, other->fWeightMax);
+  fForeignWeightTracks += other->fForeignWeightTracks;
   G4Run::Merge(run);
 }
 
@@ -504,8 +511,18 @@ G4int EventStatsRun::RegionOf(const G4LogicalVolume* volume)
 
 void EventStatsRun::StartTrack(const G4Track* track)
 {
+  // R5: cada primario trae su peso (1 sin sesgo de la fuente) y todas sus
+  // secundarias lo heredan; el scorer multiplica cada deposito por el peso.
+  const G4double weight = track->GetWeight();
   G4int origin = kPrimary;
-  if (track->GetParentID() != 0) {
+  if (track->GetParentID() == 0) {
+    fEventWeight = weight;
+    fWeightSum += weight;
+    fWeightSum2 += weight * weight;
+    fWeightMin = std::min(fWeightMin, weight);
+    fWeightMax = std::max(fWeightMax, weight);
+  } else {
+    if (weight != fEventWeight) fForeignWeightTracks += 1;
     origin = RegionOf(track->GetVolume() ? track->GetVolume()->GetLogicalVolume() : nullptr);
     if (origin == kPhantom) {
       const auto parent = fOriginOfTrack.find(track->GetParentID());
@@ -539,6 +556,9 @@ void EventStatsRun::Write() const
       << "# collection " << fConfig.collection << " (malla: solo para comparar con los pasos)\n"
       << "# truncated_tracks " << fTruncatedTracks << " truncated_primaries " << fTruncatedPrimaries
       << " truncated_kinetic_energy_MeV " << fTruncatedEnergy / MeV << "\n"
+      << "# pesos_primarios suma " << fWeightSum << " suma2 " << fWeightSum2 << " min " << fWeightMin
+      << " max " << fWeightMax << " trazas_con_otro_peso " << fForeignWeightTracks
+      << " (R5: la media suma/events_total es 1 dentro de su SE; sin sesgo, todos 1)\n"
       << "# category_file " << (fConfig.categoryFile.empty() ? "-" : fConfig.categoryFile) << "\n"
       << "# step_vs_mesh_rel_diff " << StepVsMeshDifference()
       << " (energia de los pasos en el fantoma frente a la malla, corrida entera)\n"
@@ -603,10 +623,11 @@ void EventStatsRun::Write() const
   if (!per) Fail("No se pudo escribir " + fConfig.perEventFile);
   per << std::setprecision(17) << "# events_total " << GetNumberOfEvent()
       << " (los eventos sin deposito en ninguna categoria no aparecen; <categoria>_Q: energia"
-         " ponderada con Q(L), R2; E_primario_MeV: energia cinetica total del primario, R8)\nevent_id";
+         " ponderada con Q(L), R2; E_primario_MeV: energia cinetica total del primario, R8;"
+         " peso_primario: su peso, R5)\nevent_id";
   for (const auto& name : fTables->categoryNames) per << '\t' << name;
   for (const auto& name : fTables->categoryNames) per << '\t' << name << "_Q";
-  per << "\tE_primario_MeV\n";
+  per << "\tE_primario_MeV\tpeso_primario\n";
   auto rows = fPerEvent;
   std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
   for (const auto& [eventId, values] : rows) {

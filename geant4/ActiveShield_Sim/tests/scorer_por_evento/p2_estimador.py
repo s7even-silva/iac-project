@@ -135,11 +135,11 @@ def simulate(a, work, events, seed_offset):
 
 def read_events(path):
     """(N total, categorías, {categoría: {event_id: valor}}) sin los eventos nulos.
-    La columna E_primario_MeV (R8) no es una categoría."""
+    Las columnas E_primario_MeV (R8) y peso_primario (R5) no son categorías."""
     with open(path) as f:
         n_total = int(f.readline().split()[2])
         columns = f.readline().rstrip("\n").split("\t")[1:]
-        names = [c for c in columns if c != "E_primario_MeV"]
+        names = [c for c in columns if c not in ("E_primario_MeV", "peso_primario")]
         values = {name: {} for name in names}
         for line in f:
             fields = line.rstrip("\n").split("\t")

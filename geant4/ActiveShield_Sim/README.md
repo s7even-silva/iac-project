@@ -275,6 +275,7 @@ OLTARIS (`data/sources/oltaris/`, copiados a `build/data/` por CMake) con
 /gun/fixedEnergyMeV <valor>   # opcional -- MeV/amu (GCR_H|GCR_He) o MeV (SEP_p)
 /gun/energyRangeMeV <low> <high>   # opcional (R8) -- mismas unidades; excluyente con el anterior
 /gun/angularDistribution radial|cosine   # default radial (histórico)
+/gun/biasSphere <r_m> <alfa>   # opcional (R5) -- sesgo hacia el fantoma, solo con cosine
 ```
 
 - `fixedEnergyMeV` fuerza una energía monoenergética: el barrido usa
@@ -292,6 +293,15 @@ OLTARIS (`data/sources/oltaris/`, copiados a `build/data/` por CMake) con
   [modelo_realista.md](docs/modelo_realista.md), "Hallazgo crítico
   (2026-09-30)", y la verificación de la normalización en
   [`tests/verificacion_fuente/`](tests/verificacion_fuente/README.md).
+- `biasSphere` (R5, 2026-11-27) sesga la fuente: una fracción 1 − alfa de
+  los primarios apunta, uniforme en ángulo sólido, a una esfera de radio r
+  (m) centrada en el fantoma; el resto sigue la ley coseno. Cada primario
+  lleva el peso p_coseno/p_mezcla ≤ 1/alfa y sus secundarias lo heredan, así
+  que la dosis por primario sigue insesgada (con o sin campo) y el peso
+  `π R² Φ` no cambia. Sin el comando no hay sesgo. Si conviene, y con qué
+  r y alfa, lo decide P5 ([`tests/p5_sesgo/`](tests/p5_sesgo/README.md)):
+  con el campo de NIAC solo ahorra desde unos 3 GeV. Código en
+  `include/SourceBias.hh`, test en el ctest `source_bias`.
 
 Una corrida tiene una sola especie y un solo bin de energía: el scoring
 (`G4ScoringManager`/`ICRP110UserScoreWriter`) no distingue nada dentro de

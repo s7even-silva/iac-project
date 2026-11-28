@@ -65,27 +65,6 @@ ICRP110PhantomPrimaryGeneratorAction::~ICRP110PhantomPrimaryGeneratorAction()
   delete fMessenger;
 }
 
-void ICRP110PhantomPrimaryGeneratorAction::SampleIsotropicPosition(
-    G4ThreeVector& pos, G4ThreeVector& dir, G4double radius) const
-{
-  G4double cosTheta = 2*G4UniformRand() - 1.0;
-  G4double sinTheta = std::sqrt(1 - cosTheta*cosTheta);
-  G4double phi = CLHEP::twopi * G4UniformRand();
-
-  G4ThreeVector onSphere(sinTheta*std::cos(phi), sinTheta*std::sin(phi), cosTheta);
-  pos = onSphere * radius;
-  if (fAngular != "cosine") {
-    dir = -onSphere;
-    return;
-  }
-  const G4double cosA = std::sqrt(G4UniformRand());
-  const G4double sinA = std::sqrt(1. - cosA*cosA);
-  const G4double psi = CLHEP::twopi * G4UniformRand();
-  const G4ThreeVector u = onSphere.orthogonal().unit();
-  const G4ThreeVector v = onSphere.cross(u);
-  dir = -(cosA*onSphere) + sinA*(std::cos(psi)*u + std::sin(psi)*v);
-}
-
 void ICRP110PhantomPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
 {
   auto* detector = static_cast<const ICRP110PhantomConstruction*>(
@@ -94,7 +73,19 @@ void ICRP110PhantomPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
   if (radius <= 0.) radius = 6.*m;
 
   G4ThreeVector pos, dir;
-  SampleIsotropicPosition(pos, dir, radius);
+  SampleSourcePoint(pos, dir, radius, fAngular == "cosine");
+  // R5/P5: sesgo hacia una esfera centrada en el fantoma, con su peso.
+  G4double weight = 1.;
+  if (fBias.Active()) {
+    if (fAngular != "cosine")
+      G4Exception("ICRP110PhantomPrimaryGeneratorAction", "BiasNeedsCosine", FatalException,
+                  "/gun/biasSphere necesita /gun/angularDistribution cosine");
+    fBias.center = detector->GetPhantomCentre();
+    if (!fBias.InsideSource(radius))
+      G4Exception("ICRP110PhantomPrimaryGeneratorAction", "BiasOutsideSource", FatalException,
+                  "la esfera de /gun/biasSphere tiene que quedar dentro de la esfera fuente");
+    weight = fBias.Apply(pos, dir);
+  }
 
   G4ParticleTable* table = G4ParticleTable::GetParticleTable();
   G4IonTable* ionTable = table->GetIonTable();
@@ -131,6 +122,7 @@ void ICRP110PhantomPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
   fGun->SetParticlePosition(pos);
   fGun->SetParticleMomentumDirection(dir);
   fGun->SetParticleEnergy(kineticEnergy);
+  fGun->SetParticleWeight(weight);
 
   fGun->GeneratePrimaryVertex(anEvent);
 }
@@ -152,5 +144,6 @@ G4String ICRP110PhantomPrimaryGeneratorAction::Describe() const
   else if (fRangeHigh > fRangeLow) out << "rango:" << fRangeLow << "-" << fRangeHigh;
   else out << "espectro";
   out << (fSpecies == "SEP_p" ? " (MeV)" : " (MeV/n)");
+  if (fBias.Active()) out << " sesgo esfera_m:" << fBias.radius / m << " alfa:" << fBias.alpha;
   return out.str();
 }

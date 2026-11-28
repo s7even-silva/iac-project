@@ -18,7 +18,11 @@ T13 (R2, Q(L)): el espectro de LET suma la energía de cada órgano; Q ≥ 1 en
     10 MeV (3%); Q(L) da los valores de ICRP 60.
 R10 (fantoma AF): una corrida corta con el fantoma femenino y su malla da la
     misma energía por pasos que en la malla (1e-6) y por órgano que
-    ICRP110.out (1e-3), y la masa de cuerpo entero de AF (60 kg).
+    ICRP110.out (5e-3: va con la fuente sesgada, y los pesos de hasta 1/alfa
+    agrandan la diferencia de los pasos que empiezan en una frontera, que es
+    mayor en la piel; sin sesgo, la piel difiere en 3.5e-4 y con sesgo en
+    1.7e-3; un error de asignación de órganos da diferencias de orden 1), y
+    la masa de cuerpo entero de AF (60 kg).
 R8: el archivo por evento trae la energía del primario: la fija en la
     corrida de AM y, en la de AF, dentro del estrato de /gun/energyRangeMeV.
 R9: el binario imprime su commit y EventStats.tsv lleva la procedencia
@@ -26,6 +30,11 @@ R9: el binario imprime su commit y EventStats.tsv lleva la procedencia
 E: la categoría de la dosis efectiva es Σ_T w_T H_T de las de cada tejido.
 R3/R4: el desglose por origen y partícula suma la energía de cada órgano,
     con y sin Q; sin bobinas, ningún depósito tiene origen «bobinas».
+R5 (pesos): sin sesgo, todos los primarios pesan 1. La corrida de AF va con
+    la fuente sesgada (/gun/biasSphere 1 0.3): la media de los pesos es 1
+    (5 SE), ninguno pasa 1/alfa, todas las trazas heredan el peso de su
+    primario, y los pasos y la malla (G4PSEnergyDeposit, que también pondera
+    con el peso) siguen coincidiendo.
 
 Uso: python3 test_t4_t5.py [--build-dir build] (lo registra ctest como event_stats).
 """
@@ -197,12 +206,15 @@ def main():
         if not 1.0 < length < 1e9:
             fail(f"T5: longitud de traza {length} mm fuera de rango (¿dividida por joule?)")
 
+        weights = check_weights(work/"EventStats.tsv", N, None)
+        if weights["min"] != 1.0 or weights["max"] != 1.0 or any(float(e["peso_primario"]) != 1.0 for e in per):
+            fail(f"R5: sin sesgo, todos los primarios deberían pesar 1: {weights}")
         ratio = check_quality_factor(work, stats, final, organs, cats, per)
         check_origin(work, final)
         if any(not math.isclose(float(e["E_primario_MeV"]), 1778.28, rel_tol=1e-9) for e in per):
             fail("R8: la energía del primario no es la fija")
     female = check_female(build)
-    print(f"OK T4/T5, Q(L) y AF ({female} eventos con depósito en AF): {len(organs)} órganos, "
+    print(f"OK T4/T5, Q(L), pesos y AF ({female} eventos con depósito en AF, fuente sesgada): {len(organs)} órganos, "
           f"{cats['total_body']['n_nonzero']} eventos con depósito, "
           f"H/D de cuerpo entero {ratio:.3f}")
 
@@ -278,9 +290,10 @@ def check_female(build):
     """R10: el scorer con el fantoma AF (otra grilla de voxels y otras masas)."""
     macro = MACRO.replace("male", "female").replace("/run/beamOn 3000", "/run/beamOn 1000")
     macro = macro.replace("/gun/fixedEnergyMeV 1778.28", "/gun/energyRangeMeV 1000 3000")
+    macro = macro.replace("/gun/angularDistribution cosine", "/gun/angularDistribution cosine\n/gun/biasSphere 1 0.3")
     macro = macro.replace("/score/mesh/boxSize 271.399 135.6995 888. mm", "/score/mesh/boxSize 265.3625 121.5875 842.16 mm")
     macro = macro.replace("/score/mesh/nBin 254 127 222", "/score/mesh/nBin 299 137 348")
-    if "female" not in macro or "348" not in macro or "energyRangeMeV" not in macro:
+    if "female" not in macro or "348" not in macro or "energyRangeMeV" not in macro or "biasSphere" not in macro:
         fail("R10: no se pudo armar el macro de AF")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -311,8 +324,13 @@ def check_female(build):
                 out[int(oid)] = float(rest.split()[0])
         total = sum(organs.values())
         for oid, ref in out.items():
-            if ref > 0.01*total and not math.isclose(organs.get(oid, 0.0), ref, rel_tol=1e-3):
+            if ref > 0.01*total and not math.isclose(organs.get(oid, 0.0), ref, rel_tol=5e-3):
                 fail(f"R10: órgano {oid} de AF: S1={organs.get(oid)} frente a ICRP110.out {ref}")
+        weights = check_weights(work/"EventStats.tsv", 1000, 0.3)
+        if not any("sesgo esfera_m:1 alfa:0.3" in l for l in open(work/"EventStats.tsv") if l.startswith("# procedencia")):
+            fail("R5: la procedencia no anota el sesgo de la fuente")
+        if not weights["min"] < 1.0 < weights["max"]:
+            fail(f"R5: con sesgo, los pesos deberían variar: {weights}")
         energies = [float(e["E_primario_MeV"]) for e in rows_of(work/"EventCategories.tsv")]
         if not energies or min(energies) < 1000 or max(energies) > 3000 or max(energies)-min(energies) < 100:
             fail(f"R8: energías del primario fuera del estrato 1000-3000 MeV: {min(energies)}–{max(energies)}")
@@ -320,6 +338,24 @@ def check_female(build):
         if not float(body["n_nonzero"]) > 0:
             fail("R10: ningún evento con depósito en AF")
         return int(float(body["n_nonzero"]))
+
+
+def check_weights(path, n, alpha):
+    """R5: la línea de pesos de EventStats.tsv. Con sesgo (alpha), media 1 a 5 SE y pesos <= 1/alpha."""
+    line = next((l for l in open(path) if l.startswith("# pesos_primarios")), None)
+    if line is None:
+        fail("R5: EventStats.tsv sin la línea de pesos")
+    f = line.split("(")[0].split()[2:]
+    w = {f[i]: float(f[i+1]) for i in range(0, len(f), 2)}
+    if w["trazas_con_otro_peso"] != 0:
+        fail(f"R5: {w['trazas_con_otro_peso']:g} trazas con un peso distinto del de su primario")
+    mean = w["suma"]/n
+    se = math.sqrt(max(w["suma2"]/n-mean*mean, 0.0)/n)
+    if alpha is None and w["suma"] != n:
+        fail(f"R5: sin sesgo, la suma de los pesos {w['suma']} no es {n}")
+    if alpha is not None and (abs(mean-1) > 5*se or not 0 < w["min"] <= w["max"] <= (1+1e-12)/alpha):
+        fail(f"R5: pesos con sesgo fuera de lo esperado: media {mean} (SE {se}), {w}")
+    return w
 
 
 if __name__ == "__main__":

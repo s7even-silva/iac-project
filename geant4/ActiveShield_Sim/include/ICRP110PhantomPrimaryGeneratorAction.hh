@@ -33,6 +33,7 @@
 
 #include "G4VUserPrimaryGeneratorAction.hh"
 #include "G4ParticleGun.hh"
+#include "SourceBias.hh"
 #include "globals.hh"
 
 class G4Event;
@@ -82,6 +83,11 @@ class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorActio
     // isotropa dentro de la esfera. Ver docs/modelo_realista.md.
     void SetAngularDistribution(const G4String& mode) { fAngular = mode; }
 
+    // R5/P5: sesga la fuente hacia una esfera de radio `radius` centrada en
+    // el fantoma; una fraccion `alpha` de los primarios sigue con ley coseno
+    // pura (mezcla defensiva, ver SourceBias.hh). Cada primario lleva su peso.
+    void SetBias(G4double radius, G4double alpha) { fBias.radius = radius; fBias.alpha = alpha; }
+
     // Flujo/fluencia integrado (SpectrumSampler::GetIntegratedFlux) de la
     // especie/fase actualmente seleccionada -- mismas unidades nativas que
     // en GCR_SEP_Sim (particles/(day*cm2) para GCR, particles/cm2 para SEP).
@@ -90,14 +96,13 @@ class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorActio
     G4double GetIntegratedFlux() const;
 
   private:
-    void SampleIsotropicPosition(G4ThreeVector& pos, G4ThreeVector& dir, G4double radius) const;
-
     G4ParticleGun* fGun;
     G4String fSpecies = "GCR_H";
     G4String fPhase   = "min";
     G4double fFixedEnergy = -1.;
     G4double fRangeLow = -1., fRangeHigh = -1.;
     G4String fAngular = "radial";
+    SourceBias fBias;  // sin sesgo por defecto
 
     SpectrumSampler* fGCR_H_max  = nullptr;
     SpectrumSampler* fGCR_H_min  = nullptr;

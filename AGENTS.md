@@ -180,6 +180,20 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
     DDCC de PHITS (JAEA): coeficientes ISO con dosis absorbida y dosis
     equivalente con Q(L) para iones de Li a Ni en los fantomas de ICRP 110,
     referencia para validar Q(L) y para un P0 de iones pesados.
+- **2026-11-27: fuente sesgada (R5) y P5 preparado.**
+  - `/gun/biasSphere r alfa` (`include/SourceBias.hh`): una fracción
+    1 − alfa de los primarios apunta a una esfera de radio r centrada en el
+    fantoma, con el peso p_coseno/p_mezcla ≤ 1/alfa (mezcla defensiva);
+    insesgado con o sin campo. El scorer registra los pesos
+    (`# pesos_primarios`, columna `peso_primario`) y cuenta las trazas que
+    no heredan el peso de su primario. Tests: ctest `source_bias` y la
+    corrida de AF del ctest `event_stats`.
+  - P5 (`tests/p5_sesgo/`): candidatos r = 1 m con alfa = 0.5 y 0.9, contra
+    las corridas de P3 como referencia; diseño en `plan_piloto.md`.
+  - **Prueba en la laptop:** con el campo de NIAC, apuntar en línea recta
+    al fantoma solo funciona desde unos 3 GeV (a 150 MeV casi ningún
+    apuntado llega). El ahorro esperado está en la cola de alta energía de
+    GCR, la más cara por primario, no en SEP.
 - **P0** (`tests/p0_normalizacion/`): tabla de
   referencia ICRP 116 por órgano extraída, órganos definidos como ICRP
   (colon con recto; médula roja equivalente). Tolerancia D7 (decidida el
@@ -300,7 +314,9 @@ Detalle de interfaces en
   1989 / Feb 1956 para SEP), energía fija por bin
   (`/gun/fixedEnergyMeV`), ley coseno (`/gun/angularDistribution cosine`)
   sobre una esfera de radio configurable (`/spacecraft/sourceSphereRadius`).
-  El default sigue siendo `radial` solo para reproducir la v1.
+  El default sigue siendo `radial` solo para reproducir la v1. Sesgo
+  opcional hacia el fantoma con pesos (`/gun/biasSphere`, 2026-11-27); se
+  usa solo donde P5 lo apruebe.
 - **Barrido:** `run_organ_sweep.py` corre `especie × bin × posición ×
   repetición`; `aggregate_organ_doses.py` combina con `π R² Φ`, `w_R`
   (ICRP 103) y las 6 categorías con `w_T = 0.12`. Los defaults (8 bins,
@@ -332,11 +348,11 @@ que pasar el compilador del sistema y el prefijo explícitamente (con
     cmake --build build -j$(nproc)
     ctest --test-dir build --output-on-failure
 
-Tests: `ctest` (mapa de campo, muestreo por estratos, capas pasivas,
-scorer por evento), `python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
+Tests: `ctest` (mapa de campo, muestreo por estratos, fuente sesgada, capas
+pasivas, scorer por evento), `python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
 los análisis de cada piloto (`python3 -m unittest` en `tests/p0_normalizacion`,
 `tests/p1_radio`, `tests/scorer_por_evento`, `tests/p3_costo`,
-`tests/p4_grilla` y `tests/p6_eta`),
+`tests/p4_grilla`, `tests/p5_sesgo` y `tests/p6_eta`),
 `field/.venv/bin/python -m unittest discover -s field/tests` y
 `python3 -m pytest infra/worker infra/coordinator`.
 

@@ -43,6 +43,15 @@ simulado representa entonces πR²·Φ/N partículas reales.
 
 Detalle en `plan_piloto.md`.
 
+**Sesgo opcional (R5, implementado el 2026-11-27; lo aprueba o no P5):**
+con `/gun/biasSphere r α`, una fracción 1 − α de los primarios toma una
+dirección uniforme en el cono que subtiende una esfera de radio r centrada
+en el fantoma, y cada primario lleva el peso
+w = p_coseno/(α·p_coseno + (1 − α)·q_cono) ≤ 1/α, que heredan sus
+secundarias. E[w] = 1 y la estimación queda insesgada con o sin campo; πR²Φ
+no cambia. Código en `include/SourceBias.hh`; con el campo de NIAC solo
+ahorra desde unos 3 GeV (`plan_piloto.md`, P5).
+
 **Unidades:**
 
 | Caso | Unidad del espectro | Unidad de la dosis |
@@ -269,6 +278,8 @@ reportan como secundarios con IC, sin interpretar la cobertura conjunta
    - **Forma cerrada** para un objetivo ponderado: M_j ∝ σ_j·√(Σ_s λ_s·w_sj²) / √c_j.
    - **Un solo caso:** se reduce a la de la Fase 9, M_j ∝ |w_j|·σ_j / √c_j.
 3. **Verificación con η:** P6 confirma con η que la asignación alcanza.
+4. **Puntos con la fuente sesgada (si P5 la aprueba):** σ_j, c_j y M_min,j
+   salen de las corridas sesgadas de P5, no de P3.
 
 Ningún punto queda por debajo de su piso, cueste lo que cueste.
 
@@ -303,7 +314,9 @@ Geant4, lista de física, hilos, fuente y geometría en las líneas
 `# procedencia` de `EventStats.tsv`), y los scripts de los pilotos agregan
 `procedencia.json` con los sha256 del binario, del mapa, del GDML, de las
 categorías y del macro (`scripts/procedencia.py`). Las semillas y M están en
-el macro. Falta el rechazo en el coordinator (T9).
+el macro. Desde el 2026-11-27 la cabecera trae también los pesos de los
+primarios (`# pesos_primarios`, R5) y la fuente anota el sesgo, si lo hay.
+Falta el rechazo en el coordinator (T9).
 
 **Worker:** imagen nueva construida desde el commit congelado. Los workers
 con código viejo deben fallar de forma explícita (el macro trae comandos
@@ -336,6 +349,7 @@ nuevos).
 | T12 | Perfil temporal de SEP: Σ_k Φ(E, t_k)·Δt reproduce la fluencia del evento usada en la sección 2, y la dosis acumulada final iguala a D_s del evento completo | Post-proceso temporal (sección 10) |
 | T13 | Q(L): Q ≥ 1; filas `_Q` y `S_DQ` iguales al archivo por evento; LET de protones frente a PSTAR (3%); valores de Q(L) de ICRP 60 | Dosis equivalente (R2). **Implementado:** `tests/scorer_por_evento/test_t4_t5.py` (ctest `event_stats`) |
 | T14 | Scorer v2: energía de los pasos frente a la malla, también con el fantoma AF (R10); estrato de energía (R8, ctest `spectrum_sampler` y la corrida de AF); desglose por origen que suma la energía de cada órgano (R3/R4); procedencia en la cabecera (R9) | Asignación de órganos en AM y AF, estratos de P4, procedencia. **Implementado:** mismo test y `tests/test_spectrum_sampler.cc` |
+| T15 | Fuente sesgada (R5): con rectas sin Geant4, la fluencia de esferas de prueba en el blanco, alrededor y lejos de él es la de Cauchy con y sin sesgo, la media de los pesos es 1 y ninguno pasa 1/α; en una corrida, todas las trazas heredan el peso de su primario y los pasos coinciden con la malla ponderada | Insesgo del sesgo de la fuente. **Implementado:** ctest `source_bias` (`tests/test_source_bias.cc`) y la corrida de AF del ctest `event_stats` |
 
 ## 9. Parámetros pendientes
 
@@ -346,7 +360,7 @@ nuevos).
 | M_min,j y c_j | P3 |
 | M_j finales | P3 + P6 |
 | Uso de CRN | P6 |
-| Parámetros del sesgo de fuente | P5 |
+| Uso y parámetros del sesgo de la fuente, por punto (candidatos: r = 1 m, α = 0.5 y 0.9) | P5 |
 | Validez de R=1 | P2 |
 | Presupuesto B, umbrales de convergencia, tolerancia de P0 | D3, D4, D7 (decididos el 2026-10-31; `design_parameters.py`) |
 | Lista de física e incertidumbre de modelo del tramo FTF (helio > 3 GeV/n, protones > 15 GeV) | P0b y decisión «cómo cerrar P0» (`plan_piloto.md`, P0) |
