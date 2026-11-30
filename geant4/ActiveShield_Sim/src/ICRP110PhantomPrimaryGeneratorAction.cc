@@ -37,7 +37,45 @@
 #include "G4SystemOfUnits.hh"
 #include "Randomize.hh"
 #include <sstream>
+#include <string>
 #include "G4RunManager.hh"
+
+namespace {
+// Iones del GCR: un isotopo por Z, el de DDCC (scripts/especies.py, IONS).
+struct Ion { const char* symbol; G4int Z, A; };
+const Ion kIons[] = {
+  {"Li", 3, 7},   {"Be", 4, 9},   {"B", 5, 11},   {"C", 6, 12},   {"N", 7, 14},   {"O", 8, 16},
+  {"F", 9, 19},   {"Ne", 10, 20}, {"Na", 11, 23}, {"Mg", 12, 24}, {"Al", 13, 27}, {"Si", 14, 28},
+  {"P", 15, 31},  {"S", 16, 32},  {"Cl", 17, 35}, {"Ar", 18, 40}, {"K", 19, 39},  {"Ca", 20, 40},
+  {"Sc", 21, 45}, {"Ti", 22, 48}, {"V", 23, 51},  {"Cr", 24, 52}, {"Mn", 25, 55}, {"Fe", 26, 56},
+  {"Co", 27, 59}, {"Ni", 28, 59}};
+
+const Ion* FindIon(const G4String& species)
+{
+  for (const auto& ion : kIons)
+    if (species == G4String("GCR_") + ion.symbol) return &ion;
+  return nullptr;
+}
+}  // namespace
+
+G4String ICRP110PhantomPrimaryGeneratorAction::SpeciesCandidates()
+{
+  G4String out = "GCR_H GCR_He SEP_p geantino";
+  for (const auto& ion : kIons) out += G4String(" GCR_") + ion.symbol;
+  return out;
+}
+
+SpectrumSampler* ICRP110PhantomPrimaryGeneratorAction::IonSampler(G4int Z)
+{
+  const G4String file = "data/gcr_Z" + std::to_string(Z) + "_solar" + fPhase + ".csv";
+  auto& sampler = fIonSamplers[file];
+  if (!sampler) sampler = new SpectrumSampler(file);
+  if (!sampler->IsValid())
+    G4Exception("ICRP110PhantomPrimaryGeneratorAction", "NoSpectrum", FatalException,
+                (file + " no existe o no tiene datos: hasta exportar el espectro del ion "
+                        "(docs/checklist_espectros_reales.md), solo /gun/fixedEnergyMeV").c_str());
+  return sampler;
+}
 
 ICRP110PhantomPrimaryGeneratorAction::ICRP110PhantomPrimaryGeneratorAction()
 {
@@ -62,6 +100,7 @@ ICRP110PhantomPrimaryGeneratorAction::~ICRP110PhantomPrimaryGeneratorAction()
   delete fGCR_He_min;
   delete fSEP_p_max;
   delete fSEP_p_min;
+  for (auto& entry : fIonSamplers) delete entry.second;
   delete fMessenger;
 }
 
@@ -102,6 +141,10 @@ void ICRP110PhantomPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
   } else if (fSpecies == "SEP_p") {
     particle = table->FindParticle("proton");
     sampler = isMin ? fSEP_p_min : fSEP_p_max;
+  } else if (const Ion* ion = FindIon(fSpecies)) {
+    particle = ionTable->GetIon(ion->Z, ion->A, 0.0);
+    nucleons = ion->A;
+    if (fFixedEnergy < 0.) sampler = IonSampler(ion->Z);  // con energia fija no hace falta el espectro
   } else if (fSpecies == "geantino") {
     // T2: sin interacciones; la energia (del espectro de GCR_H) no importa.
     particle = table->FindParticle("geantino");

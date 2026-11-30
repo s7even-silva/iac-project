@@ -35,6 +35,7 @@
 #include "G4ParticleGun.hh"
 #include "SourceBias.hh"
 #include "globals.hh"
+#include <map>
 
 class G4Event;
 class SpectrumSampler;
@@ -47,6 +48,11 @@ class ICRP110PhantomGeneratorMessenger;
 // ver scripts/run_organ_sweep.py y scripts/aggregate_organ_doses.py).
 // /gun/phase max|min (fase del ciclo solar; SEP min = Feb 1956, SEP max = Oct 1989)
 // /gun/species geantino: sin interacciones, solo para el test T2 (fluencia).
+// /gun/species GCR_Li ... GCR_Ni (2026-11-29): iones del GCR, un isotopo por
+// Z de 3 a 28, el de DDCC (la referencia de P0 para iones; scripts/especies.py,
+// IONS, tiene la misma tabla). Energia por nucleon: fija (/gun/fixedEnergyMeV)
+// o del espectro data/gcr_Z<Z>_solar<fase>.csv (BON2020, de
+// scripts/oltaris_a_csv.py); sin ese archivo, solo energia fija.
 class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorAction
 {
   public:
@@ -59,6 +65,8 @@ class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorActio
     void SetPhase(const G4String& phase)     { fPhase = phase; }
     G4String GetSpecies() const { return fSpecies; }
     G4String GetPhase() const   { return fPhase; }
+    // Candidatas de /gun/species: las de arriba y GCR_<simbolo> de cada ion.
+    static G4String SpeciesCandidates();
 
     // Bins de energia monoenergeticos para produccion (2026-09-11, ver
     // AGENTS.md y scripts/energy_bins.py): si se fija (>=0), CADA primario
@@ -111,6 +119,9 @@ class ICRP110PhantomPrimaryGeneratorAction : public G4VUserPrimaryGeneratorActio
     SpectrumSampler* fGCR_He_min = nullptr;
     SpectrumSampler* fSEP_p_max  = nullptr;
     SpectrumSampler* fSEP_p_min  = nullptr;
+    // Espectros de los iones, por archivo; se leen la primera vez que se usan.
+    std::map<G4String, SpectrumSampler*> fIonSamplers;
+    SpectrumSampler* IonSampler(G4int Z);
 
     ICRP110PhantomGeneratorMessenger* fMessenger = nullptr;
 };

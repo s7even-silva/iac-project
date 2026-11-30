@@ -126,3 +126,44 @@ Pendiente aún:
 4. El párrafo de Métodos describiendo exactamente qué modelo (BON2020, fechas de mínimo y máximo solar — incluyendo la limitación de BON2020 para el máximo; eventos Oct 1989/Feb 1956 de SEP), y qué unidades se usaron.
 5. ~~Capturas de pantalla de la configuración de OLTARIS~~ — hecho.
 6. ~~Decidir si correr solo el subconjunto prioritario o el barrido completo~~ — ya no aplica: con los 6 archivos reales, `select_spectrum_source.py oltaris` (sin `--only`) y `run_sweep.py` sin `--priority-only` corren el barrido completo de 140 combinaciones. `--priority-only` sigue disponible si por tiempo de cómputo se prefiere correr solo los 2 casos de mayor dosis primero.
+
+---
+
+## Iones de Z = 3 a 28 (tarea 3 de la hoja de ruta, pendiente)
+
+Para saber cuánto pesan los iones pesados en la dosis
+(`docs/bitacora/hoja_de_ruta.md`, tarea 3) faltan sus espectros de BON2020.
+El resto está listo: los coeficientes de DDCC, el plegado
+(`scripts/peso_iones.py`) y el conversor de los exports
+(`scripts/oltaris_a_csv.py`).
+
+**Qué exportar:** lo mismo que para H y He (Parte 1), un proyecto por Z con
+«Select Specific Ion»:
+- GCR Model: Badhwar-O'Neill 2020; Free Space 1AU; Defined by: Date.
+- **Mínimo solar primero:** 31/12/2019 – 01/01/2020 (la fase de dosis más
+  alta). El máximo (14–15/01/2023) se puede dejar para después: el
+  resultado de la tarea sale por fase.
+- Mission duration: 1 día; «Save external differential flux» = Sí; ninguna
+  Response Function y la geometría mínima, como antes.
+- Z = 3 (Li) a 28 (Ni): 26 exports por fase.
+
+**Cómo guardarlos:**
+1. El `.dat` completo (sin recortar) en
+   `data/sources/oltaris/raw_exports/oltaris_BON2020_Z<Z>_solar<fase>_raw.txt`.
+2. Convertirlo, desde `geant4/ActiveShield_Sim`:
+
+   ```bash
+   python3 scripts/oltaris_a_csv.py data/sources/oltaris/raw_exports/oltaris_BON2020_Z26_solarmin_raw.txt \
+       --z 26 --fase min > data/sources/oltaris/gcr_Z26_solarmin.csv
+   ```
+
+   El conversor exige que el único bloque con datos sea el de índice Z
+   (como con H y He). Si el export trae varios, los lista y no escribe nada.
+   Pasa si se exportó sin «Select Specific Ion», una disposición que no está
+   verificada.
+3. `python3 scripts/peso_iones.py` da la tabla por Z y la fracción de Z = 3–28
+   en la dosis equivalente efectiva con Q(L), y avisa qué Z faltan.
+
+Con los CSV en `data/sources/oltaris/` (y `cmake` vuelto a correr, que los
+copia a `build/data/`), el generador también puede muestrear esos espectros
+(`/gun/species GCR_Fe` sin energía fija).

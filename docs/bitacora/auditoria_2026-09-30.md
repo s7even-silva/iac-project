@@ -42,7 +42,7 @@ Estado: **corregido** (código cambiado y verificado), **pendiente**
 
 | # | Problema | Estado |
 |---|---|---|
-| C1 | No se aplica w_T ni se calcula dosis efectiva. "Tejidos restantes" se pondera por masa: el músculo pesa 29.0 de 30.9 kg, así que domina; ICRP103 usa la media aritmética de 13 órganos por sexo. Incluye la tráquea, que no está en la lista de ICRP103. Mama incluye tejido adiposo (ICRP usa el glandular). Pulmón incluye la sangre pulmonar. | Pendiente (solo post-proceso). |
+| C1 | No se aplica w_T ni se calcula dosis efectiva. "Tejidos restantes" se pondera por masa: el músculo pesa 29.0 de 30.9 kg, así que domina; ICRP103 usa la media aritmética de 13 órganos por sexo. Incluye la tráquea, que no está en la lista de ICRP103. Mama incluye tejido adiposo (ICRP usa el glandular). Pulmón incluye la sangre pulmonar. | Pendiente (solo post-proceso). **Corrección (2026-11-29):** lo de la mama no se sostiene: ICRP 116 tabula «Breast» = tejido adiposo y glandular (su Tabla 4.2, de ICRP 110), y ese es el blanco que usan ahora P0 y la E de `tejidos.py` (`plan_barrido.md`, sección 4). |
 | C2 | w_R = 20 para todo He de GCR. A GeV/nucleón el LET es bajo (Q≈1), así que sobreestima. | Pendiente: Q(L), requisito R2. |
 | C3 | Energía fija en la media geométrica de cada bin: introduce un error de discretización (el problema de la Fase 8). | Pendiente, ver R8: muestrear la energía dentro del bin elimina el sesgo. |
 | C4 | Error estándar intra-run con S2 por voxel (Camino B): subestima (mediana 0.48), y el N del órgano es el número de pares voxel-evento. | Pendiente: R1 (Camino A). |

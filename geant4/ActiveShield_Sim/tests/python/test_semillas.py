@@ -5,7 +5,10 @@ Cada corrida usa (s, s + 1); se enumeran todas las que permite cada piloto
 hasta sus límites (semillas por punto, partes, rondas), aunque el diseño use
 menos. MixMax toma 32 bits de cada semilla; se exige 0 < s < 2³¹. La única
 repetición intencional es la CRN de P6: escudo y control_crn comparten el
-modo 0, por eso P6 se enumera por modo y no por corrida."""
+modo 0, por eso P6 se enumera por modo y no por corrida.
+
+El barrido usa el bloque de scripts/claves_trabajo.py (BASE_V2 + 2k), sobre
+todos los pilotos."""
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -15,6 +18,7 @@ sys.path.insert(0, str(TESTS.parent/"scripts"))
 for folder in ("p0_normalizacion", "p1_radio", "scorer_por_evento", "p3_costo", "p4_grilla", "p5_sesgo",
                "p6_eta"):
     sys.path.insert(0, str(TESTS/folder))
+import claves_trabajo  # noqa: E402
 import especies  # noqa: E402
 import p0_icrp116  # noqa: E402
 import p1_radio  # noqa: E402
@@ -80,3 +84,30 @@ def test_limits_are_enforced():
         p4_grilla.seeds("puntos", 0, "escudo_x0", 21, 0)
     with pytest.raises(ValueError):
         p6_eta.seeds("SEP_p_max", "male", 26, 0, 0)
+
+
+def test_sweep_block_is_above_every_pilot_and_fits():
+    top = max(s for pairs in pilot_seeds().values() for pair in pairs for s in pair)
+    assert claves_trabajo.seeds(0)[0] > top
+    assert claves_trabajo.seeds(claves_trabajo.MAX_K-1)[1] < 2**31
+    import pytest
+    with pytest.raises(ValueError):
+        claves_trabajo.seeds(claves_trabajo.MAX_K)
+
+
+def test_registry_only_grows_and_shares_seeds_between_shield_and_control(tmp_path):
+    import pytest
+    path = tmp_path/"claves.tsv"
+    a = claves_trabajo.key("proton", 1000, 0, "male")
+    b = claves_trabajo.key("proton", (90, 110), 4, "female", repetition=1)
+    assert claves_trabajo.register([a, b], path) == {a: 0, b: 1}
+    c = claves_trabajo.key("alpha", 300, 0, "male")
+    # Una clave nueva va al final: las de antes no cambian; registrar de nuevo no duplica.
+    assert claves_trabajo.register([c, a], path) == {c: 2, a: 0}
+    assert claves_trabajo.load(path) == {a: 0, b: 1, c: 2}
+    # La clave no lleva fieldScale: escudo y control del mismo punto usan el mismo k (CRN).
+    assert claves_trabajo.key("proton", 1000, 0, "male") == a
+    lines = path.read_text().splitlines()
+    path.write_text("\n".join([lines[0], lines[2], lines[1], lines[3]])+"\n")
+    with pytest.raises(ValueError):
+        claves_trabajo.load(path)

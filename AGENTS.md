@@ -205,6 +205,35 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
   entre todos los pilotos (`tests/python/test_semillas.py`). P0 admite hasta
   50 semillas por punto y P1 hasta 50 partes, para no invadir el bloque de
   P3.
+- **2026-11-29: lo que se podía adelantar en la laptop** (hoja de ruta,
+  tareas 3, 8, 11 y 12):
+  - **T9 para el reparto a mano:** `procedencia.check_runs`
+    (`scripts/procedencia.py`) revisa un conjunto de corridas antes de
+    analizarlas juntas, y el `analyze` de cada piloto lo exige. Rechaza
+    binarios que no hicieron lo que pedía el macro, macros cambiados,
+    comandos rechazados, otra lista, commits sucios, mezclas de Geant4,
+    mapa o GDML (o sin manifiesto), corridas repetidas y binarios con otro
+    código de simulación (un commit solo de documentación no cuenta). P0,
+    P1 y P2 tienen `--sin-procedencia` solo para corridas anteriores al
+    2026-11-26. Al juntar resultados, copiar las carpetas completas.
+  - **Claves de trabajo del barrido:** `scripts/claves_trabajo.py`
+    (semillas BASE_V2 + 2k, registro que solo crece, escudo y control con la
+    misma clave); en T8.
+  - **Tarea 3, lista salvo los espectros:** coeficientes ISO de DDCC para
+    Z = 1–28 (`ddcc_phits_iso_efectiva.csv`), `scripts/peso_iones.py`
+    (plegado) y `scripts/oltaris_a_csv.py` (conversor). Con H y He solos:
+    627 µSv/día con Q(L) en el mínimo solar. Falta exportar de OLTARIS los
+    Z = 3–28 (`docs/checklist_espectros_reales.md`).
+  - **Iones en el generador:** `/gun/species GCR_Li` … `GCR_Ni`, un isótopo
+    por Z (el de DDCC), con energía fija o del espectro
+    `gcr_Z<Z>_solar<fase>.csv` (ctest `ion_source`). Todavía fuera del
+    barrido. **P0 para iones pesados** preparado (C12, Si28 y Fe56 contra
+    DDCC, tolerancia candidata; `plan_piloto.md`).
+  - **Mama:** ICRP 116 tabula «Breast» = tejido adiposo y glandular (su
+    Tabla 4.2, de ICRP 110). P0b no cambia; la E del proyecto pasó de solo
+    glandular al mismo blanco (`tejidos.py`), a confirmar por el equipo
+    antes de P3.
+  - **D1** (ley coseno): propuesta redactada para aprobar.
 - **P0** (`tests/p0_normalizacion/`): tabla de
   referencia ICRP 116 por órgano extraída, órganos definidos como ICRP
   (colon con recto; médula roja equivalente). Tolerancia D7 (decidida el
@@ -232,7 +261,9 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
   pesados dominan la dosis equivalente detrás de blindajes delgados.
   Decidir antes de congelar la configuración si se agregan iones
   representativos o se restringe el resultado a H + He
-  (`docs/bitacora/comparacion_literatura_2026-10-31.md`).
+  (`docs/bitacora/comparacion_literatura_2026-10-31.md`). La tarea 3 de la
+  hoja de ruta da el dato y solo espera los espectros de OLTARIS; la fuente
+  de iones y su P0 ya están (2026-11-29).
 - **Coordinator: refactor completo pendiente.** No se le agregan funciones
   nuevas (`--event-stats`, ley coseno, imagen Docker nueva) antes de tener
   el mapa final; cuando toque, se rehace en lugar de parchearlo. En el
@@ -327,7 +358,9 @@ Detalle de interfaces en
   sobre una esfera de radio configurable (`/spacecraft/sourceSphereRadius`).
   El default sigue siendo `radial` solo para reproducir la v1. Sesgo
   opcional hacia el fantoma con pesos (`/gun/biasSphere`, 2026-11-27); se
-  usa solo donde P5 lo apruebe.
+  usa solo donde P5 lo apruebe. Iones de Z = 3–28 disponibles
+  (`/gun/species GCR_Li` … `GCR_Ni`, 2026-11-29), fuera del barrido hasta
+  que se decida agregarlos.
 - **Barrido:** `run_organ_sweep.py` corre `especie × bin × posición ×
   repetición`; `aggregate_organ_doses.py` combina con `π R² Φ`, `w_R`
   (ICRP 103) y las 6 categorías con `w_T = 0.12`. Los defaults (8 bins,
@@ -360,8 +393,8 @@ que pasar el compilador del sistema y el prefijo explícitamente (con
     ctest --test-dir build --output-on-failure
 
 Tests: `ctest` (mapa de campo, muestreo por estratos, fuente sesgada y ley
-coseno, capas pasivas, scorer por evento, normalización y reproducibilidad;
-~2.5 min), `python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
+coseno, capas pasivas, scorer por evento, normalización, reproducibilidad y
+procedencia, fuente de iones; ~3.5 min), `python3 -m pytest geant4/ActiveShield_Sim/tests/python`,
 los análisis de cada piloto (`python3 -m unittest` en `tests/p0_normalizacion`,
 `tests/p1_radio`, `tests/scorer_por_evento`, `tests/p3_costo`,
 `tests/p4_grilla`, `tests/p5_sesgo` y `tests/p6_eta`),

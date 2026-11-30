@@ -91,6 +91,11 @@ if(BUILD_TESTING)
       COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/verificacion_fuente/test_t2_t3_t10.py
               --build-dir ${PROJECT_BINARY_DIR})
     set_tests_properties(source_normalization PROPERTIES PASS_REGULAR_EXPRESSION "OK T2/T3/T10" TIMEOUT 900)
+    # Iones del GCR (/gun/species GCR_Li ... GCR_Ni): energia fija, estrato y error sin espectro (~1 min).
+    add_test(NAME ion_source
+      COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/verificacion_fuente/test_iones.py
+              --build-dir ${PROJECT_BINARY_DIR})
+    set_tests_properties(ion_source PROPERTIES PASS_REGULAR_EXPRESSION "OK ion_source" TIMEOUT 900)
   endif()
 endif()
 

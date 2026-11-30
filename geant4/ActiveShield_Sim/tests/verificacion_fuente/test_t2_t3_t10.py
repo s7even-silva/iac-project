@@ -20,6 +20,9 @@ T10 (reproducibilidad):
         da, evento por evento, exactamente los mismos valores, y las sumas
         coinciden con las del checkpoint N/4 a 1e-12 (orden de suma entre
         hilos).
+Además, las cuatro corridas pasan la revisión de procedencia de T9
+(scripts/procedencia.py, check_runs) con su salida real: el binario hizo lo
+que pedía cada macro y ninguna es copia de otra.
 
 Uso: python3 test_t2_t3_t10.py [--build-dir build] (lo registra ctest como source_normalization).
 """
@@ -36,6 +39,7 @@ PROJECT = HERE.parent.parent
 sys.path.insert(0, str(PROJECT/"scripts"))
 import corrida_v2 as corrida  # noqa: E402
 import posproceso  # noqa: E402
+import procedencia  # noqa: E402
 
 N = 100_000
 GEANTINOS = 800_000
@@ -98,6 +102,8 @@ def run(build, work, *, x=0.0, threads=4, events=N, species="GCR_H", box=False):
     proc = subprocess.run([str(build/"ICRP110phantoms"), "t.mac"], cwd=work, capture_output=True, text=True)
     if proc.returncode != 0 or "G4Exception" in proc.stdout:
         fail(f"la corrida de {work.name} falló:\n"+proc.stdout[-3000:]+proc.stderr[-3000:])
+    (work/"run.log").write_text(proc.stdout+proc.stderr)
+    procedencia.write(work, build/"ICRP110phantoms", {"macro": work/"t.mac", "categorias": work/"event_categories.txt"})
     return float(re.search(r"Source sphere radius \[m\]: ([0-9.eE+-]+)", proc.stdout)[1])
 
 
@@ -176,10 +182,13 @@ def main():
         run(build, tmp/"repeticion", threads=2, events=N//4)
         t3 = check_t3(tmp/"x0", tmp/"x1")
         t10 = check_t10(tmp/"x0", tmp/"x1", tmp/"repeticion")
+        t9 = procedencia.check_runs([tmp], allow_dirty=True)  # el build de desarrollo puede estar sucio
+        if t9:
+            fail("T9 con corridas reales:\n"+"\n".join(t9))
     boxes = ", ".join(f"{v[0]:.4f} ± {v[1]:.4f}" for v in t2.values())
     print(f"OK T2/T3/T10: cruces/esperado {boxes} (centro y x = 1 m); dosis x = 1 m / x = 0 {t3[0]:.4f} ± "
           f"{t3[1]:.4f}; {t10[0]} eventos con los mismos primarios en las dos posiciones; {t10[1]} eventos "
-          "idénticos con 2 hilos")
+          "idénticos con 2 hilos; procedencia común (T9) en las 4 corridas")
 
 
 if __name__ == "__main__":

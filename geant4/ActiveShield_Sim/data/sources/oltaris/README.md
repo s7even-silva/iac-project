@@ -38,6 +38,11 @@ selector de periodo histórico de mínimo/máximo solar.
 
 - `gcr_proton_solarmax.csv`, `gcr_proton_solarmin.csv` (especie H, Z=1)
 - `gcr_alpha_solarmax.csv`, `gcr_alpha_solarmin.csv` (especie He, Z=2)
+- Iones de Z = 3 a 28 (2026-11-29, todavía sin exportar):
+  `gcr_Z<Z>_solar<fase>.csv`, convertidos del export crudo con
+  `scripts/oltaris_a_csv.py`. Los usan `scripts/peso_iones.py` (tarea 3 de
+  la hoja de ruta) y el generador (`/gun/species GCR_Fe`, etc.). Cómo
+  exportarlos: `docs/checklist_espectros_reales.md`, «Iones de Z = 3 a 28».
 
 ## SEP: evento histórico, no el modelo probabilístico ESP-PSYCHIC
 

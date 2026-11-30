@@ -33,7 +33,8 @@ un caso necesita el `sonda.json` de ese caso (copiar `DIR/<caso>/sonda.json`).
 `run` salta las partes que ya tienen `EventStats.tsv`, así que una corrida
 cortada se retoma con el mismo comando. Cada parte lleva su semilla, el
 radio, el límite de traza y el sha256 del mapa en `config.json`; `analyze`
-rechaza mezclas de mapas y casos con partes faltantes.
+rechaza mezclas de mapas y casos con partes faltantes. Desde el 2026-11-29, `analyze` revisa antes la procedencia de las corridas (T9, `scripts/procedencia.py`: un solo código de simulación, sin binarios sucios ni corridas repetidas);
+`--sin-procedencia` la salta, solo para corridas anteriores al 2026-11-26.
 
 **Lista de física (2026-11-03).** Cada corrida exige que `run.log` muestre
 la lista de `design_parameters.PHYSICS_LIST` (`QGSP_INCLXX_HP`); con un

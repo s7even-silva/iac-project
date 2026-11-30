@@ -91,7 +91,8 @@ sintéticos. `sonda` y `run` exigen que `run.log` muestre la lista de física
 de `design_parameters.PHYSICS_LIST` (`QGSP_INCLXX_HP` desde el 2026-11-03),
 y `run` rechaza una sonda hecha con otra lista. Desde el 2026-11-26,
 `analyze` evalúa por separado la dosis absorbida y la equivalente (columnas
-`_Q`), y el caso aprueba si pasan las dos.
+`_Q`), y el caso aprueba si pasan las dos. Desde el 2026-11-29, `analyze` revisa antes la procedencia de las corridas (T9, `scripts/procedencia.py`: un solo código de simulación, sin binarios sucios ni corridas repetidas);
+`--sin-procedencia` la salta, solo para corridas anteriores al 2026-11-26.
 
 `EventStats.tsv` tiene una fila por (checkpoint, órgano o categoría), con
 estas columnas:

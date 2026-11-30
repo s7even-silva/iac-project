@@ -22,6 +22,7 @@ python3 tests/p4_grilla/p4_grilla.py analyze --out-dir DIR --p3-dir P3
 
 Casos: `GCR_H_max`, `GCR_H_min`, `GCR_He_max`, `GCR_He_min`, `SEP_p_max` y
 `SEP_p_min`. `analyze` da ε con su IC95, la cota de las colas fuera de la
-grilla y dónde refinar, y escribe `p4_resumen.json`.
+grilla y dónde refinar, y escribe `p4_resumen.json`. Desde el 2026-11-29, `analyze` revisa antes la procedencia de las corridas (T9, `scripts/procedencia.py`: un solo código de simulación, sin binarios sucios ni corridas repetidas), las de P3 y
+las de P4 juntas.
 
 `test_p4_analisis.py` comprueba el análisis con respuestas sintéticas.

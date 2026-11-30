@@ -53,6 +53,14 @@ MIN_ENERGY_PRIMARY = 100.0  # MeV/n
 # dosis equivalente sola se compara como descriptiva.
 Q_TOLERANCE = {"Lungs": 0.10, "Colon": 0.10, "St-wall": 0.10, "Liver": 0.10, "R-marrow": 0.10}
 
+# P0 para iones pesados (C12, Si28 y Fe56 contra DDCC; plan_piloto.md, «P0 para
+# iones pesados»). Candidato del 2026-11-29, a decidir por el equipo antes de
+# correr: el mismo criterio de D7. DDCC es un solo código (PHITS) y su error
+# estadístico es <= 1.5% en estos órganos, así que la banda mide sobre todo la
+# diferencia entre Geant4 y PHITS en el transporte de iones. Q(L) usa
+# Q_TOLERANCE, como en P0b.
+ION_TOLERANCE = dict(TOLERANCE)
+
 
 def build(icrp_data_dir):
     masses = agg.load_organ_masses_kg(icrp_data_dir)

@@ -154,7 +154,8 @@ D_s = Σ_j w_sj · R_j,     w_sj = πR² ∫ h_j(E) Φ_s(E) dE
   **Restantes:** media **aritmética** de 13 órganos por sexo (suprarrenales,
   región extratorácica, vesícula biliar, corazón, riñones, ganglios
   linfáticos, músculo, mucosa oral, páncreas, próstata ♂ o útero ♀,
-  intestino delgado, bazo y timo). **Mama:** tejido glandular. **Colon:**
+  intestino delgado, bazo y timo). **Mama:** el blanco «Breast» de ICRP 110,
+  tejido adiposo y glandular (corregido el 2026-11-29, ver abajo). **Colon:**
   ICRP 103 lo define como media ponderada del intestino grueso superior e
   inferior; verificar los pesos exactos en ICRP 103 antes de implementar.
   Implementar la tabla en un módulo con tests contra la suma de w_T y la
@@ -171,7 +172,14 @@ D_s = Σ_j w_sj · R_j,     w_sj = πR² ∫ h_j(E) Φ_s(E) dE
     recto, pesadas por masa (la definición operativa de ICRP 116 para
     estos fantomas, la misma de P0), en lugar de la mezcla 57/43 de
     intestino grueso superior e inferior;
-  - mama: tejido glandular; pulmones: tejido y sangre (como en P0);
+  - mama: tejido adiposo y glandular (organ_id 62–65), como en P0. Hasta el
+    2026-11-29 era solo el glandular (63 y 65), por una lectura de ICRP 103
+    que no se verificó. ICRP 116 tabula la mama con el blanco «Breast» =
+    Breast-a + Breast-g (su Tabla 4.2, tomada del anexo D de ICRP 110), y de
+    esos coeficientes saca su dosis efectiva; con el mismo blanco, nuestra E
+    es comparable con la de ICRP 116. Ninguna corrida de los pilotos usó la
+    definición vieja. Falta que el equipo confirme el cambio antes de P3;
+  - pulmones: tejido y sangre (como en P0);
   - superficie ósea: dosis media en esponjosas y cavidades medulares,
     pesada por masa (aproximación declarada; w_T = 0.01);
   - gónadas: testículos u ovarios; restantes con próstata o útero.
@@ -300,6 +308,13 @@ reutilizan `jobs` ni `jobs_v2`.
 - Un test verifica unicidad entre trabajos independientes y pilotos,
   rango permitido por el RNG y repetición intencional solo en parejas CRN
   declaradas o retries del mismo trabajo (no nuevas réplicas).
+- **Implementado (2026-11-29):** `scripts/claves_trabajo.py`. Clave =
+  (partícula, energía por nucleón o estrato, x, sexo, fuente, repetición),
+  sin fieldScale, así que escudo y control comparten k. BASE_V2 =
+  2027000000, sobre todos los pilotos; caben unos 6·10⁷ trabajos bajo 2³¹.
+  El registro (`scripts/claves_trabajo.tsv`) lo crea el primer `register()`
+  y se commitea antes de correr; `load()` falla si alguien reordenó o borró
+  claves. Sirve igual para repartir a mano que para un coordinator.
 
 **Procedencia exigida** en la salida y en el manifiesto; el coordinator
 rechaza con 422 los resultados que no la traigan o que no coincidan:
@@ -316,7 +331,25 @@ Geant4, lista de física, hilos, fuente y geometría en las líneas
 categorías y del macro (`scripts/procedencia.py`). Las semillas y M están en
 el macro. Desde el 2026-11-27 la cabecera trae también los pesos de los
 primarios (`# pesos_primarios`, R5) y la fuente anota el sesgo, si lo hay.
-Falta el rechazo en el coordinator (T9).
+
+**T9 para el reparto a mano (2026-11-29):** `procedencia.check_runs`
+revisa un conjunto de corridas antes de analizarlas juntas, y el `analyze`
+de cada piloto lo exige (P0, P1 y P2 tienen `--sin-procedencia` solo para
+releer corridas de antes del 2026-11-26). Rechaza:
+- una corrida cuyo binario no hizo lo que pedía su macro: sexo, x, radio,
+  fieldScale, mapa, especie, fase, ley angular, energía, sesgo y M, contra
+  las líneas `# procedencia`;
+- un macro cambiado después de correr (sha256), un `run.log` con comandos
+  rechazados, otra lista de física o un binario de commit sucio;
+- mezclas: más de un Geant4, mapa o GDML (y mapas o GDML sin manifiesto en
+  `field/production/`), categorías distintas en un mismo sexo, una corrida
+  repetida (mismas semillas y mismo macro) o binarios de commits que
+  difieren en el código de la simulación (`src/`, `include/`, el main,
+  `CMakeLists.txt`, `cmake/` y `data/`; un commit solo de documentación o
+  de análisis no cuenta).
+
+El ctest `source_normalization` lo corre sobre corridas reales. En un
+coordinator, el mismo chequeo al recibir cada resultado da el 422 de arriba.
 
 **Worker:** imagen nueva construida desde el commit congelado. Los workers
 con código viejo deben fallar de forma explícita (el macro trae comandos
@@ -342,8 +375,8 @@ nuevos).
 | T5 | `ICRP110UserScoreWriter` divide por `joule` y agrega por órgano solo los depósitos de energía; otras magnitudes se vuelcan en su unidad | Unidades. **Implementado** (mismo test que T4) |
 | T6 | Agregador: dosis por primario (sin factor N), duplicados, energía fuera de grilla, N inconsistente, grillas mezcladas | **Implementado:** `tests/python/test_agregador_y_pesos.py`. Falta el caso de bins o puntos ausentes |
 | T7 | Σ_j w_sj / (πR²) = ∫Φ_s en el rango, con error relativo menor que 1e-6 | Pesos espectrales. **Implementado** para la grilla de bins (mismo archivo que T6) y para las funciones base de la curva de respuesta en los 6 casos (1e-9; cada peso, también contra su forma cerrada con flujo constante; `tests/python/test_posproceso.py`) |
-| T8 | Unicidad de semillas | Independencia. **Implementado (2026-11-27)** para los pilotos P0–P6: todas las semillas posibles hasta los límites de cada piloto son distintas, también entre pilotos, y menores que 2³¹; la única repetición es la CRN declarada de P6 (`tests/python/test_semillas.py`). Falta el registro de claves del barrido (tarea 8 de la hoja de ruta) |
-| T9 | El coordinator rechaza resultados sin procedencia válida | Mezcla de versiones |
+| T8 | Unicidad de semillas | Independencia. **Implementado (2026-11-27)** para los pilotos P0–P6: todas las semillas posibles hasta los límites de cada piloto son distintas, también entre pilotos, y menores que 2³¹; la única repetición es la CRN declarada de P6 (`tests/python/test_semillas.py`). Desde el 2026-11-29 también el bloque del barrido (`claves_trabajo.py`): sobre todos los pilotos, bajo 2³¹, y el registro solo crece |
+| T9 | El coordinator rechaza resultados sin procedencia válida | Mezcla de versiones. **Implementado para el reparto a mano (2026-11-29):** `procedencia.check_runs` (sección 7), exigido por el análisis de cada piloto; tests en `tests/python/test_procedencia.py` y, con corridas reales, en el ctest `source_normalization`. Falta el rechazo en un coordinator, si se usa |
 | T10 | Mismos primarios por event_id con CRN; reproducibilidad con binario/entorno/RNG fijados y tolerancia documentada para reducciones flotantes MT | Reproducibilidad. **Implementado (2026-11-27):** dos corridas con las mismas semillas y el fantoma en otra posición tienen la misma energía del primario por event_id; repetir con 2 hilos en vez de 4 da los mismos valores por evento (bit a bit) y las mismas sumas a 1e-12 (mismo test que T2) |
 | T11 | Tabla de w_T: la suma da 1 y los órganos coinciden con la lista de ICRP 103 | Dosis efectiva. **Implementado:** `test_posproceso.py` (suma 1, 13 restantes, masa de cada tejido en su sexo, E de un campo uniforme) y, en una corrida, E igual a Σ_T w_T H_T de las categorías de tejido (`test_t4_t5.py`) |
 | T12 | Perfil temporal de SEP: Σ_k Φ(E, t_k)·Δt reproduce la fluencia del evento usada en la sección 2, y la dosis acumulada final iguala a D_s del evento completo | Post-proceso temporal (sección 10) |

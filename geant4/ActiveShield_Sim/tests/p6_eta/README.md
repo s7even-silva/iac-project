@@ -19,6 +19,6 @@ python3 tests/p6_eta/p6_eta.py analyze --out-dir DIR
 
 Cada punto corre tres veces: escudo, control con la misma semilla (CRN) y
 control con otra (independiente); los eventos se alinean por (parte,
-`event_id`). `analyze` escribe `p6_resumen.json`.
+`event_id`). `analyze` escribe `p6_resumen.json`. Desde el 2026-11-29, `analyze` revisa antes la procedencia de las corridas (T9, `scripts/procedencia.py`: un solo código de simulación, sin binarios sucios ni corridas repetidas).
 
 `test_p6_analisis.py` comprueba el análisis con corridas sintéticas.

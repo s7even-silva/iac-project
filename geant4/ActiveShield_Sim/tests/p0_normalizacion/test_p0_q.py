@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import organos_p0  # noqa: E402
+import p0_icrp116  # noqa: E402
 from p0_icrp116 import mean_quality_factor  # noqa: E402
 
 
@@ -44,6 +46,17 @@ class MeanQualityFactorTests(unittest.TestCase):
         spread = statistics.stdev(q for q, _ in results)
         se = statistics.fmean(se for _, se in results)
         self.assertTrue(0.85 < se/spread < 1.15, (se, spread))
+
+
+class IonReferenceTests(unittest.TestCase):
+    def test_every_ion_point_has_ddcc_for_the_criterion_organs(self):
+        import csv
+        with open(Path(p0_icrp116.HERE)/"referencias"/"ddcc_phits_iso_am.csv") as f:
+            ddcc = {(r["particula"], float(r["energia_mev_por_nucleon"]), r["organo_icrp"]): float(r["D_pGy_cm2"])
+                    for r in csv.DictReader(l for l in f if not l.startswith("#"))}
+        for ion, energy in p0_icrp116.ION_POINTS:
+            for organ in organos_p0.ION_TOLERANCE:
+                self.assertGreater(ddcc.get((ion, energy, organ), 0.0), 0.0, (ion, energy, organ))
 
 
 if __name__ == "__main__":

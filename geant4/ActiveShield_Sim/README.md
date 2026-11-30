@@ -270,9 +270,9 @@ OLTARIS (`data/sources/oltaris/`, copiados a `build/data/` por CMake) con
 `SpectrumSampler`. Comandos (Idle, después de `/run/initialize`):
 
 ```text
-/gun/species GCR_H|GCR_He|SEP_p|geantino   # geantino: sin interacciones, solo para el test T2
+/gun/species GCR_H|GCR_He|SEP_p|geantino|GCR_Li ... GCR_Ni   # geantino: solo para el test T2
 /gun/phase max|min
-/gun/fixedEnergyMeV <valor>   # opcional -- MeV/amu (GCR_H|GCR_He) o MeV (SEP_p)
+/gun/fixedEnergyMeV <valor>   # opcional -- MeV/amu (GCR_H|GCR_He y los iones) o MeV (SEP_p)
 /gun/energyRangeMeV <low> <high>   # opcional (R8) -- mismas unidades; excluyente con el anterior
 /gun/angularDistribution radial|cosine   # default radial (histórico)
 /gun/biasSphere <r_m> <alfa>   # opcional (R5) -- sesgo hacia el fantoma, solo con cosine
@@ -302,6 +302,14 @@ OLTARIS (`data/sources/oltaris/`, copiados a `build/data/` por CMake) con
   r y alfa, lo decide P5 ([`tests/p5_sesgo/`](tests/p5_sesgo/README.md)):
   con el campo de NIAC solo ahorra desde unos 3 GeV. Código en
   `include/SourceBias.hh`, test en el ctest `source_bias`.
+- `GCR_Li` … `GCR_Ni` (2026-11-29): iones del GCR de Z = 3 a 28, un isótopo
+  por Z (el de DDCC: Li7, Be9, …, Fe56, Co59, Ni59; tabla `kIons` en el
+  generador y `IONS` en `scripts/especies.py`). La energía es por nucleón:
+  fija, o del espectro `data/gcr_Z<Z>_solar<fase>.csv` cuando se exporte de
+  OLTARIS. Sin ese archivo, la corrida sin energía fija aborta
+  (`NoSpectrum`). Todavía no están en el barrido (decisión pendiente; la
+  tarea 3 de la hoja de ruta, `scripts/peso_iones.py`, da el dato). Test:
+  ctest `ion_source`.
 
 Una corrida tiene una sola especie y un solo bin de energía: el scoring
 (`G4ScoringManager`/`ICRP110UserScoreWriter`) no distingue nada dentro de
@@ -324,6 +332,18 @@ secciones 3–5), probadas en `tests/python/test_posproceso.py`:
   ICRP 110 y los pesos k_o de la categoría `E`. `write_event_categories.py`
   escribe `T:<tejido>`, `T:Remainder` y `E`, así que el scorer da la dosis
   efectiva (con Q(L), en las filas `_Q`) de cada sexo con su SE por evento.
+  La mama es el blanco «Breast» de ICRP 110 (tejido adiposo y glandular),
+  como en ICRP 116 y en P0 (2026-11-29; antes, solo el glandular).
+- `scripts/procedencia.py`: escribe `procedencia.json` de cada corrida y,
+  con `check_runs` (T9, 2026-11-29), revisa que un conjunto de corridas
+  tenga una procedencia común antes de analizarlo; el análisis de cada
+  piloto lo exige. Sin analizar: `python3 scripts/procedencia.py CARPETA`.
+- `scripts/claves_trabajo.py` (2026-11-29): claves de trabajo del barrido
+  y sus semillas (BASE_V2 + 2k), con un registro versionado que solo crece;
+  escudo y control comparten clave (CRN).
+- `scripts/peso_iones.py` y `scripts/oltaris_a_csv.py` (2026-11-29, tarea 3
+  de la hoja de ruta): pliegan los espectros de BON2020 de cada Z con los
+  coeficientes ISO de DDCC y convierten los exports de OLTARIS.
 
 ### Lanzador: `scripts/run_organ_sweep.py`
 

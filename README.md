@@ -190,6 +190,13 @@ hay permisos de administrador):
   En `p0_icrp116.py run`, `--points` elige qué puntos corre cada PC, y los
   puntos ya terminados se saltan, así que una corrida cortada se retoma con
   el mismo comando.
+- **Juntar los resultados (desde el 2026-11-29):** compilar con el repo sin
+  cambios locales (`git status` limpio) y copiar las carpetas de corrida
+  completas, con `run.mac`, `run.log` y `procedencia.json`. El
+  `analyze` de cada piloto revisa antes la procedencia (T9): no analiza
+  juntas corridas de binarios con otro código de simulación o de commits
+  sucios, con otro mapa o Geant4, o repetidas. Para revisar sin analizar:
+  `python3 geant4/ActiveShield_Sim/scripts/procedencia.py CARPETA`.
 - **Coordinator:** no se usa por ahora. Se hará un refactor completo antes
   del barrido, en lugar de agregarle funciones nuevas.
 

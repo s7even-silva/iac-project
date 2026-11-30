@@ -44,7 +44,7 @@ otro sistema y exige un contraste separado.
 
 | # | Decisión | Qué bloquea |
 |---|---|---|
-| D1 | Ley coseno como modo de producción | Todo |
+| D1 | Ley coseno como modo de producción. **Propuesta para aprobar (2026-11-29):** es el único modo compatible con la normalización πR²Φ y está verificada: fluencia uniforme de 0.990 a 1.025 en x = 0–4 m (Monte Carlo independiente), cruces en Geant4 1.010 ± 0.020 y los tests T1 (KS de cosα), T2 (geantinos: 1.008 ± 0.006 en el centro y 1.001 ± 0.006 en x = 1 m) y T3. Ya la usan todos los scripts de la v2; el modo radial queda solo para reproducir la v1. Al aprobarla, el default del binario puede pasar a `cosine` (hoy es `radial`, por la v1) | Todo |
 | D2 | Endpoint primario y δ_η. **Decidido (2026-10-31): δ_η = 10 pp; primario, la dosis equivalente efectiva con Q(L) (ICRP 123); secundario, la médula roja.** Ver «Endpoint (D2)» abajo | P5, P6 |
 | D3 | Presupuesto B de error de dosis por caso especie/fase y por categoría, para las pruebas de equivalencia. **Decidido (2026-10-31): B = δ_η/4 = 2.5% de la dosis sin escudo** | P1, P4, P5 |
 | D4 | Umbrales de los diagnósticos de convergencia. **Decidido (2026-10-31): al menos 200 eventos con depósito, VOV < 0.1 y ningún evento con más del 10% del total**, por categoría. Criterio de P2 en P2 | P2, P3 |
@@ -243,8 +243,10 @@ tests en el ctest `event_stats` (`tests/scorer_por_evento/README.md`):
   archivo por evento anota la energía de cada primario.
 - R9: el commit del binario (`run.log` y cabecera de `EventStats.tsv`), la
   fuente y la geometría que usó, y `procedencia.json` con los sha256 del
-  binario y de las entradas en los scripts de los pilotos. Falta que el
-  coordinator rechace resultados sin procedencia (T9).
+  binario y de las entradas en los scripts de los pilotos. Desde el
+  2026-11-29, el análisis de cada piloto exige la procedencia (T9,
+  `procedencia.check_runs`, `plan_barrido.md` sección 7); falta solo en un
+  coordinator, si se usa.
 - R10: la energía sale de los pasos en los voxels del fantoma, sin depender
   de la malla, y las categorías aceptan `--sex female`.
 - R3 y R4: energía por tipo de partícula y por origen
@@ -259,9 +261,10 @@ de su primario (línea `# pesos_primarios` de `EventStats.tsv` y columna
 corrida de AF del ctest `event_stats`, que va con la fuente sesgada.
 
 Pendientes:
-- tests T9 (el coordinator, tarea 8 de la hoja de ruta) y T12 (solo con
-  D8). T1–T3, T8 y T10 se hicieron el 2026-11-27 (`plan_barrido.md`,
-  sección 8); T7 con funciones base y T11, el 2026-11-26;
+- T9 en un coordinator (tarea 8 de la hoja de ruta; para el reparto a mano
+  está desde el 2026-11-29) y T12 (solo con D8). T1–T3, T8 y T10 se
+  hicieron el 2026-11-27 (`plan_barrido.md`, sección 8); T7 con funciones
+  base y T11, el 2026-11-26;
 - la integración en el coordinator. La de `run_organ_sweep.py` ya está
   hecha (`--event-stats`).
 
@@ -483,11 +486,16 @@ grandes:
 - **Si falla un punto no usado:** se investiga antes de seguir (`Shielding`
   no es la salida: falla más puntos). Las corridas hechas con la lista
   nueva quedan a la espera.
-- **Verificar antes de correr P0b (2026-11-26):** `organos_p0.py` define la
-  mama como tejido adiposo y glandular (62–65), pero la dosis efectiva usa
-  solo el glandular (63 y 65, ICRP 103). Si ICRP 116 tabula la mama como
-  tejido glandular, P0b tiene que usar 63 y 65; es una corrección de la
-  definición, no un cambio de criterio, y se declara así.
+- **Mama (verificado el 2026-11-29):** ICRP 116 tabula la mama con el
+  blanco «Breast» = Breast-a + Breast-g, tejido adiposo y glandular. Lo dice
+  su Tabla 4.2, tomada del anexo D de ICRP 110; el párrafo 117 y el anexo J
+  remiten a esa tabla para los blancos de los coeficientes. Fuente: la
+  traducción japonesa oficial de ICRP 116, de libre acceso en
+  <https://www.icrp.org/docs/P116_Japanese.pdf>. `organos_p0.py` ya usa
+  62–65, así que P0b no cambia. La dosis efectiva del proyecto usaba solo el
+  glandular (63 y 65) y pasó al mismo blanco (`plan_barrido.md`, sección
+  4): es una corrección de la definición, no un cambio de criterio, y falta
+  que el equipo la confirme antes de P3.
 
 #### Validación de Q(L) en las corridas de P0b (fijada el 2026-11-26, antes de correr)
 
@@ -521,6 +529,41 @@ extra.
   helio de 1 GeV/n): con tan pocos eventos ningún SE es confiable, y así lo
   marca.
 
+#### P0 para iones pesados (preparado el 2026-11-29; se corre solo si se agregan iones)
+
+- **Para qué:** si el equipo agrega iones de Z > 2 (tarea 3 de la hoja de
+  ruta da el dato), validar con iones la dosis absorbida y Q(L) de Geant4
+  antes de usarlos. ICRP 116 no tabula iones pesados.
+- **Referencia:** DDCC (PHITS; Sato, Endo y Niita 2010), ISO, fantoma AM:
+  dosis absorbida y dosis equivalente con Q(L) por órgano, en
+  `referencias/ddcc_phits_iso_am.csv` (desde el 2026-11-29 también C12,
+  Si28 y Fe56). Son los tres iones pesados a los que DDCC les calculó la
+  desviación estándar (≤ 1.5% en los órganos grandes); la de los demás
+  sería unas 2 veces mayor, según su manual.
+- **Puntos:** C12, Si28 y Fe56 de 300, 1000 y 10 000 MeV/n (`ION_POINTS` en
+  `p0_icrp116.py`, al final de `POINTS`, así que las semillas de los otros
+  puntos no cambian). La fuente es `/gun/species GCR_C`, `GCR_Si` y
+  `GCR_Fe` (ctest `ion_source`). Misma configuración que P0: fantoma
+  desnudo, ley coseno, `QGSP_INCLXX_HP` (INCL++ hasta 3 GeV/n y FTFP arriba).
+- **Eventos:** una sonda de 2·10⁴ primarios por punto y después
+  M = 2·10⁴·(SE_sonda/0.03)², el que deja el SE en 3% o menos en los cinco
+  órganos grandes: con ±10%, el IC95 queda en ±6%. `run` sin `--points` no
+  corre los iones; se piden por nombre (`--points C12_300 Fe56_1000 …`).
+- **Criterio (candidato, a aprobar antes de correr):** el de P0 y P0b, a
+  ≥ 100 MeV/n y con VOV < 0.1. Para la dosis absorbida, el IC95 del
+  cociente con DDCC dentro de 1 ± `ION_TOLERANCE` (`organos_p0.py`; hoy la
+  de D7: ±10% en órganos grandes y ±30% en mama y tiroides). Para Q̄, ±10%
+  en los órganos grandes, como en P0b. Ojo: DDCC es un solo código, así que
+  la banda mide sobre todo la diferencia entre Geant4 y PHITS en el
+  transporte y la fragmentación de iones, sin la base de varios códigos
+  que tuvo D7.
+- **Si falla:** los iones no entran al barrido hasta explicarlo, como un
+  punto de P0.
+- **Costo:** lo da la sonda. Un ion pesado que atraviesa el fantoma cuesta
+  más que un protón (produce más secundarias). Los primarios que hacen falta
+  no dependen de cuánto deposita cada uno, sino de la fracción que llega a
+  cada órgano y de la dispersión de sus depósitos.
+
 #### Qué cambia con la lista nueva (2026-11-03)
 
 | Qué | Qué hay que hacer |
@@ -530,7 +573,7 @@ extra.
 | P2a | Igual: repetir las sondas (2·10⁵ eventos) y correr con la lista nueva. La sonda da el costo de he1000 y h10000, que dependen del modelo hadrónico. |
 | P2b, P3–P6, barrido | Con la lista nueva desde el principio; nada hecho todavía. |
 | Resultados exploratorios con `Shielding` | No se rehacen: «Cómo actúa el campo» (D_campo/D_control), las pruebas por lotes y la validación del VOV (el método no depende de la lista; P2 lo confirma con la nueva) y el costo de P2 del 2026-10-01. |
-| Iones pesados (si se agregan) | Con esta lista, INCL++ cubre todos los iones hasta 3 GeV/n y FTFP desde 2.9 GeV/n (tabla de procesos de `run.log`). P0 solo prueba H y He, e ICRP 116 no tabula iones pesados: haría falta otra validación. |
+| Iones pesados (si se agregan) | Con esta lista, INCL++ cubre todos los iones hasta 3 GeV/n y FTFP desde 2.9 GeV/n (tabla de procesos de `run.log`). ICRP 116 no tabula iones pesados: la validación es el P0 para iones pesados contra DDCC (arriba, preparado el 2026-11-29). |
 | Workers y coordinator | La lista va en el binario: la imagen nueva la trae (refactor del coordinator). Los paquetes conda de Geant4 incluyen los datos de INCL++ (`G4INCL`, verificado en `geant4_env`). `run_organ_sweep.py` no comprueba la lista: el refactor la registra en la procedencia (ya era requisito). |
 | Paper | Declarar la lista, las tablas de P0 y P0b y la incertidumbre de modelo del tramo FTF. |
 

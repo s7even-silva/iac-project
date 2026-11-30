@@ -19,26 +19,37 @@ falta está listo antes de P3, las corridas de P3, P4 y P6 cuentan para el
 barrido y no hay que repetirlas. Por eso va primero lo que esas corridas
 necesitan.
 
-## Tareas (2026-11-26)
+## Tareas (2026-11-26; 11 y 12 del 2026-11-29)
 
 | # | Tarea | Desbloquea | Dónde | Estado |
 |---|---|---|---|---|
 | 1 | Scorer v2, parte R2: dosis equivalente con Q(L) y espectro de LET por órgano | El resultado principal (D2); validar Q(L) en P0b y el SE de la dosis equivalente en P2a | Laptop | Hecho (2026-11-26): `EventStatsRunAction.cc`, test T13; P2 evalúa D y H por separado |
-| 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Hecho (2026-11-26): `referencias/ddcc_phits_iso_am.csv`, criterio Q̄ = H/D dentro de ±10% (`plan_piloto.md`, P0b); el resultado sale de las corridas de P0b. Falta el P0 de iones pesados, que necesita el generador por (Z, A) |
-| 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Pendiente |
-| 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Hecho (2026-11-26), con R3/R4. La energía sale de los pasos (no de la malla). Falta que el coordinator exija la procedencia (T9, tarea 8) |
+| 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Hecho (2026-11-26): `referencias/ddcc_phits_iso_am.csv`, criterio Q̄ = H/D dentro de ±10% (`plan_piloto.md`, P0b); el resultado sale de las corridas de P0b. El P0 de iones pesados quedó preparado el 2026-11-29 (tarea 11) |
+| 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Listo salvo los espectros (2026-11-29): coeficientes ISO de DDCC para Z = 1–28 (`referencias/ddcc_phits_iso_efectiva.csv`), plegado (`scripts/peso_iones.py`) y conversor de los exports (`scripts/oltaris_a_csv.py`), con tests. Con H y He solos da 627 µSv/día con Q(L) en el mínimo solar (406 en el máximo). Falta exportar de OLTARIS los Z = 3–28 (`checklist_espectros_reales.md`, «Iones de Z = 3 a 28»); después es un comando |
+| 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Hecho (2026-11-26), con R3/R4. La energía sale de los pasos (no de la malla). La procedencia se exige al analizar desde el 2026-11-29 (T9, tarea 8); falta en un coordinator, si se usa |
 | 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Hecho (2026-11-26): `scripts/posproceso.py`, `tejidos.py` (E como categoría del scorer), `especies.py`; tests en `tests/python/test_posproceso.py` |
 | 6 | Scripts de P3, P4 y P6 con diseño fijado antes de correr y test sintético (el diseño de P3 en el plan es de la v1) | Correr esos pilotos apenas aprueben P1 y P2 | Laptop | Hecho (2026-11-26): `tests/p3_costo/`, `tests/p4_grilla/`, `tests/p6_eta/`, con `scripts/corrida_v2.py` común; diseños en `plan_piloto.md` |
 | 7 | Sesgo de la fuente (R5 y fuente sesgada con mezcla defensiva), con test de que no sesga | P5; el mayor ahorro posible del barrido | Laptop | Hecho (2026-11-27): `/gun/biasSphere` (`include/SourceBias.hh`), pesos en `EventStats.tsv`, ctest `source_bias` y corrida sesgada en `event_stats`; P5 en `tests/p5_sesgo/`, con diseño en `plan_piloto.md`. Prueba en la laptop: con el campo de NIAC, apuntar al fantoma solo sirve desde ~3 GeV, así que el ahorro esperado está en la cola de alta energía de GCR y no en SEP |
-| 8 | Coordinator: decidir después de P3 si hace falta o si alcanza con repartir trabajos en el laboratorio; mientras tanto, claves de trabajo y procedencia que sirvan para los dos | El barrido | Laptop | Pendiente |
+| 8 | Coordinator: decidir después de P3 si hace falta o si alcanza con repartir trabajos en el laboratorio; mientras tanto, claves de trabajo y procedencia que sirvan para los dos | El barrido | Laptop | Pendiente la decisión. Adelantado (2026-11-29): T9 para el reparto a mano (`procedencia.check_runs`; el análisis de cada piloto lo exige) y el registro de claves de trabajo y semillas del barrido (`scripts/claves_trabajo.py`, T8). Los dos sirven igual para un coordinator |
 | 9 | Unir `v2/campo-niac-biot-savart` a `main` (24 commits adelante el 2026-11-26) | Orden del repo | Laptop | Hecho (2026-11-27): `main` avanzó por fast-forward con los 31 commits (`main` no tenía commits propios); el trabajo sigue en `main` |
 | 10 | Tests automáticos que faltaban de `plan_barrido.md` (sección 8): T1–T3, T8 y T10 (T9 va con la tarea 8; T12 solo si se decide D8) | Regresión de la fuente, la normalización, las semillas y la reproducibilidad antes de las corridas reutilizables | Laptop | Hecho (2026-11-27): T1 en el ctest `source_bias`; T2, T3 y T10 en el ctest `source_normalization` (~2 min; geantinos con `/gun/species geantino`); T8 en `tests/python/test_semillas.py`, con límites de semillas y partes en P0 y P1 |
+| 11 | Fuente de iones del GCR (Z = 3–28) y P0 para iones pesados | Simular iones si el equipo los agrega; validar Geant4 con iones | Laptop | Preparado (2026-11-29): `/gun/species GCR_Li` … `GCR_Ni` (un isótopo por Z, el de DDCC; ctest `ion_source`) y P0 con C12, Si28 y Fe56 contra DDCC (`plan_piloto.md`, «P0 para iones pesados»). Tolerancia candidata; se corre solo si se agregan iones |
+| 12 | Pendientes de las decisiones que se resuelven sin corridas: la mama de ICRP 116 y la redacción de D1 | P0b y la definición de E; registrar D1 | Laptop | Hecho (2026-11-29): ICRP 116 tabula la mama como tejido adiposo y glandular (Tabla 4.2, de ICRP 110), así que P0b no cambia y E pasó a usar el mismo blanco. Propuesta de D1 en `plan_piloto.md` |
 
 ## Próxima sesión de laboratorio
 
 - **Antes:** `git checkout main`, `git pull` y `cmake --build build` en cada PC
   (desde el 2026-11-27 todo está en `main`; lista de física
-  `QGSP_INCLXX_HP` desde el 2026-11-03).
+  `QGSP_INCLXX_HP` desde el 2026-11-03), con el repo sin cambios locales
+  (`git status` limpio): un binario compilado con cambios queda «sucio» y
+  el análisis no acepta sus corridas (T9).
+- **Al juntar resultados (desde el 2026-11-29):** copiar las carpetas de
+  corrida completas (`run.mac`, `run.log`, `procedencia.json` y las salidas).
+  El análisis de cada piloto revisa antes la procedencia (T9) y no analiza
+  juntas corridas de binarios con otro código de simulación, sucios, con otro
+  mapa o repetidas. Con
+  `python3 geant4/ActiveShield_Sim/scripts/procedencia.py CARPETA` se revisa
+  sin analizar.
 - **P0b y P1 paso 3:** no dependen de R2; se pueden correr en cualquier
   momento (`plan_piloto.md`, P0b y «Diseño del paso 3»).
 - **P2a:** con el binario del 2026-11-26 o posterior valida en las mismas
@@ -57,13 +68,17 @@ necesitan.
 - Cómo cerrar P0 (helio de 10 GeV/n, +20% con cualquier lista).
 - Iones pesados: grilla en Z (simular algunos Z e interpolar, validado
   como la grilla de energías) o restringir el resultado a H + He. La tarea 3
-  da el dato para decidir.
+  da el dato para decidir. Si se agregan: aprobar la tolerancia candidata del
+  P0 para iones (la de D7) antes de correrlo.
 - D6 (posiciones): sin D6 no se pueden reutilizar corridas fuera del eje.
-- D1 (ley coseno): de hecho ya se usa en todo; falta registrarla.
+- D1 (ley coseno): de hecho ya se usa en todo; propuesta para aprobar en
+  `plan_piloto.md` (fila D1).
 - P7 (simulación en dos etapas) sí o no.
 - D8 (perfil temporal de SEP), solo si se quiere la tasa de dosis.
-- Verificar en ICRP 116 si la mama de sus tablas es solo tejido glandular:
-  P0 usa glandular y adiposo, y E usa glandular (`plan_piloto.md`, P0b).
+- Confirmar la corrección de la mama en E (2026-11-29, antes de P3): ICRP 116
+  tabula «Breast» = Breast-a + Breast-g (tejido adiposo y glandular, su Tabla
+  4.2, tomada de ICRP 110), así que E pasó a usar ese blanco, como P0 y como
+  la E de ICRP 116. Volver al glandular solo es una línea de `tejidos.py`.
 
 ## Referencia DDCC (encontrada el 2026-11-26)
 

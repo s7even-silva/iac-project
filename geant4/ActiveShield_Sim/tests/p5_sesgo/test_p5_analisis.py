@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import p5_sesgo  # noqa: E402
@@ -40,6 +41,8 @@ class Args:
 
 
 class P5AnalysisTests(unittest.TestCase):
+    # Las corridas sintéticas no tienen procedencia; T9 tiene su test (tests/python/test_procedencia.py).
+    @mock.patch.object(p5_sesgo.procedencia, "require", lambda *roots: None)
     def test_probe_plan_and_decision(self):
         mean = 1e-15
         with tempfile.TemporaryDirectory() as tmp:

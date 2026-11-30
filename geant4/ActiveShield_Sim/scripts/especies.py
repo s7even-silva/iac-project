@@ -20,6 +20,20 @@ SPECTRA = Path(__file__).resolve().parents[1]/"data"/"sources"/"oltaris"
 PARTICLES = {"proton": {"Z": 1, "A": 1, "species": "GCR_H"},
              "alpha": {"Z": 2, "A": 4, "species": "GCR_He"}}
 
+# Iones del GCR de Z = 3 a 28, todavía fuera del barrido (decisión pendiente; la
+# tarea 3 de la hoja de ruta, scripts/peso_iones.py, da el dato): un isótopo por
+# Z, el de DDCC, que es la referencia de P0 para iones, con la /gun/species que
+# lo produce. El generador tiene la misma tabla (kIons en
+# src/ICRP110PhantomPrimaryGeneratorAction.cc; tests/python/test_peso_iones.py
+# comprueba que coincidan). Para sumar uno al barrido: pasarlo a PARTICLES, con
+# sus casos (espectros gcr_Z<Z>_solar<fase>.csv) y su grilla.
+IONS = {f"{symbol}{a}": {"Z": z, "A": a, "species": f"GCR_{symbol}"} for symbol, z, a in (
+    ("Li", 3, 7), ("Be", 4, 9), ("B", 5, 11), ("C", 6, 12), ("N", 7, 14), ("O", 8, 16), ("F", 9, 19),
+    ("Ne", 10, 20), ("Na", 11, 23), ("Mg", 12, 24), ("Al", 13, 27), ("Si", 14, 28), ("P", 15, 31),
+    ("S", 16, 32), ("Cl", 17, 35), ("Ar", 18, 40), ("K", 19, 39), ("Ca", 20, 40), ("Sc", 21, 45),
+    ("Ti", 22, 48), ("V", 23, 51), ("Cr", 24, 52), ("Mn", 25, 55), ("Fe", 26, 56), ("Co", 27, 59),
+    ("Ni", 28, 59))}
+
 # (caso, fase) -> partícula, espectro (energía por nucleón) y modelo: GCR es
 # un flujo por día (dosis por día) y SEP la fluencia del evento (dosis por
 # evento); no se suman.

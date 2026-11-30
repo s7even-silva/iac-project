@@ -35,6 +35,24 @@ python3 p0_icrp116.py analyze --out-dir DIR
 `--seeds` admite hasta 50 semillas por punto (con más, las semillas
 invadirían el bloque de P3; `tests/python/test_semillas.py`).
 
+**Procedencia (T9, 2026-11-29).** `analyze` revisa antes que las corridas
+de `--out-dir` tengan una procedencia común (`scripts/procedencia.py`): el
+mismo código de simulación, sin binarios sucios ni corridas repetidas, y
+que cada binario haya hecho lo que pedía su macro. Las corridas del
+2026-11-02 son de un binario sin esas líneas: se releen con
+`--sin-procedencia`.
+
+**Iones pesados (preparado el 2026-11-29; se corre solo si el equipo
+agrega iones).** C12, Si28 y Fe56 de 300, 1000 y 10 000 MeV/n
+(`ION_POINTS`, al final de `POINTS`), contra la dosis absorbida y el Q
+medio de DDCC, con la tolerancia candidata `organos_p0.ION_TOLERANCE`.
+Diseño en `plan_piloto.md`, «P0 para iones pesados». `run` sin `--points`
+no los corre:
+
+```bash
+python3 p0_icrp116.py run --out-dir DIR_IONES --events 20000 --points C12_300 Si28_1000 Fe56_10000   # sonda
+```
+
 `run` salta los puntos que ya tienen `EventStats.tsv`, así que una corrida
 cortada se retoma con el mismo comando. `--points proton_1000 alpha_100`
 corre solo esos puntos, para repartirlos entre PCs del laboratorio; la
@@ -52,12 +70,18 @@ descriptivo). No se comparan las categorías propias `remainder_tissues` ni
   (Tabla A.11): dosis efectiva, transcritas de la versión impresa. Sirven
   como control secundario, porque necesitan el fantoma AF.
 - `ddcc_phits_iso_am.csv`: base DDCC v1.1 de JAEA (PHITS; Sato et al.
-  2009 y 2010), protones y alfas, ISO, fantoma masculino de ICRP 110, en
-  los órganos de P0: dosis absorbida y dosis equivalente con Q(L), con sus
-  desviaciones estándar. Es la referencia de la validación de Q(L). Su
-  licencia permite redistribuirla sin fines comerciales, citando la
+  2009 y 2010), protones, alfas y (desde el 2026-11-29) C12, Si28 y Fe56,
+  ISO, fantoma masculino de ICRP 110, en los órganos de P0: dosis absorbida
+  y dosis equivalente con Q(L), con sus desviaciones estándar. Es la
+  referencia de la validación de Q(L) y de la dosis absorbida de los iones.
+  Su licencia permite redistribuirla sin fines comerciales, citando la
   fuente, así que se versiona. Se regenera con `extraer_ddcc.py` desde los
   `.xls` de <https://phits.jaea.go.jp/ddcc/> (requiere `xlrd`).
+- `ddcc_phits_iso_efectiva.csv` (2026-11-29): de la misma base, la dosis
+  efectiva con w_R y la dosis equivalente efectiva con Q(L), ISO, del
+  protón, el alfa y un isótopo por Z de 3 a 28. La usa la tarea 3 de la
+  hoja de ruta (`scripts/peso_iones.py`). Se regenera con
+  `extraer_ddcc.py --efectiva`.
 - `icrp116_organos_iso_am.csv`: 28 órganos, protones y helio, ISO,
   fantoma masculino, en pGy·cm². Es la referencia por defecto de
   `analyze`. Se extrajo del material suplementario v2 de ICRP 116 (el zip

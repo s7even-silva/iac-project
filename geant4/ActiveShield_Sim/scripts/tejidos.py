@@ -22,7 +22,9 @@ Definiciones (nombres de tejido de ICRP 116):
   medulares, pesada por masa (aproximación declarada; w_T = 0.01);
 - colon: paredes del colon derecho, izquierdo y rectosigmoide (con el recto),
   como en P0; pulmones: tejido y sangre, como en P0;
-- mama: tejido glandular (ICRP 103);
+- mama: tejido adiposo y glandular, el blanco «Breast» = Breast-a + Breast-g
+  de ICRP 110 (Tabla 4.2 de ICRP 116, de donde salen su E y sus coeficientes),
+  como en P0 (corregido el 2026-11-29; antes solo el glandular);
 - gónadas: testículos (AM) u ovarios (AF); entre los restantes, próstata (AM)
   o útero (AF).
 """
@@ -33,7 +35,7 @@ REMAINDER = ("Adrenals", "ET", "GB-wall", "Ht-wall", "Kidneys", "Lymph", "Muscle
              "Prostate-Uterus", "SI-wall", "Spleen", "Thymus")
 # organ_id de ICRP 110 (AM_organs.dat y AF_organs.dat tienen la misma lista).
 ORGANS = {
-    "Colon": [76, 78, 80, 82, 84, 86], "Lungs": [96, 97, 98, 99], "St-wall": [72], "Breast": [63, 65],
+    "Colon": [76, 78, 80, 82, 84, 86], "Lungs": [96, 97, 98, 99], "St-wall": [72], "Breast": [62, 63, 64, 65],
     "UB-wall": [137], "Oesophagus": [110], "Liver": [95], "Thyroid": [132], "Brain": [61], "S-glands": [120, 121],
     "Skin": [122, 123, 124, 125], "Adrenals": [1, 2], "ET": [3, 4], "GB-wall": [70], "Ht-wall": [87],
     "Kidneys": [89, 90, 91, 92, 93, 94], "Lymph": [100, 101, 102, 103, 104, 105], "Muscle": [106, 107, 108, 109],

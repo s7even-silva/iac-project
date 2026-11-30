@@ -303,6 +303,8 @@ def run(a):
 
 
 def analyze(a):
+    if not a.sin_procedencia:
+        procedencia.require(a.out_dir)  # T9: una sola versión de la simulación
     pairs, by_category, runs_info, maps, radii_by_case = {}, {}, {}, set(), {}
     for case in CASES:
         d = a.out_dir/case
@@ -385,6 +387,8 @@ def main():
             s.add_argument("--part", type=int, default=1)
     s = sub.add_parser("analyze")
     s.add_argument("--out-dir", type=Path, required=True)
+    s.add_argument("--sin-procedencia", action="store_true",
+                   help="no revisar la procedencia (T9): solo para corridas anteriores al 2026-11-26")
     a = p.parse_args()
     {"sonda": sonda, "run": run, "analyze": analyze}[a.cmd](a)
 

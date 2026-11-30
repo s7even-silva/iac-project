@@ -27,6 +27,6 @@ Cada comando corre solo lo que falta, así que se retoma con el mismo
 comando; `--particle` y `--points` reparten los puntos entre PCs. `analyze`
 escribe `p3_resumen.json`, que leen P4 y P6. Las corridas usan
 `scripts/corrida_v2.py` (sin malla de scoring; control con el mapa y
-`fieldScale 0`) y dejan `procedencia.json`.
+`fieldScale 0`) y dejan `procedencia.json`. Desde el 2026-11-29, `analyze` revisa antes la procedencia de las corridas (T9, `scripts/procedencia.py`: un solo código de simulación, sin binarios sucios ni corridas repetidas).
 
 `test_p3_analisis.py` comprueba el análisis con corridas sintéticas.

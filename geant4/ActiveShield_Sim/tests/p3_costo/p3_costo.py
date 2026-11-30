@@ -53,6 +53,7 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
 sys.path.insert(0, str(PROJECT/"scripts"))
 import corrida_v2 as corrida  # noqa: E402
+import procedencia  # noqa: E402
 import design_parameters as dp  # noqa: E402
 import especies  # noqa: E402
 from posproceso import passes_d4  # noqa: E402
@@ -215,6 +216,7 @@ def summarize(point):
 
 
 def analyze(a):
+    procedencia.require(a.out_dir)  # T9: una sola versión de la simulación
     summary, approved = {}, True
     for particle, energy, _ in points():
         point = point_dir(a.out_dir, particle, energy)

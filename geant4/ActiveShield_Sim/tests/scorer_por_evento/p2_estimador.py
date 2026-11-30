@@ -235,6 +235,8 @@ def evaluate(n_total, names, values, k):
 
 
 def analyze(a):
+    if not a.sin_procedencia:
+        procedencia.require(a.out_dir)  # T9: una sola versión de la simulación
     summary = {}
     for case_dir in sorted(p for p in a.out_dir.iterdir() if (p/"corrida"/"EventCategories.tsv").is_file()):
         n_total, names, values = read_events(case_dir/"corrida"/"EventCategories.tsv")
@@ -280,6 +282,8 @@ def main():
             s.add_argument("--events", type=int, help="por defecto, 40·M de la sonda")
     s = sub.add_parser("analyze")
     s.add_argument("--out-dir", type=Path, required=True)
+    s.add_argument("--sin-procedencia", action="store_true",
+                   help="no revisar la procedencia (T9): solo para corridas anteriores al 2026-11-26")
     a = p.parse_args()
     {"sonda": sonda, "run": run, "analyze": analyze}[a.cmd](a)
 

@@ -60,6 +60,7 @@ sys.path.insert(0, str(PROJECT/"scripts"))
 sys.path.insert(0, str(PROJECT/"tests"/"p3_costo"))
 sys.path.insert(0, str(PROJECT/"tests"/"p4_grilla"))
 import corrida_v2 as corrida  # noqa: E402
+import procedencia  # noqa: E402
 import design_parameters as dp  # noqa: E402
 import especies  # noqa: E402
 import posproceso  # noqa: E402
@@ -242,6 +243,7 @@ def correr(a):
 
 
 def analyze(a):
+    procedencia.require(a.p3_dir, a.out_dir)  # T9: una sola versión de la simulación
     comparisons = {k: [] for k in CANDIDATES}
     gains = {}
     for particle, energy, _ in points():

@@ -49,6 +49,7 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
 sys.path.insert(0, str(PROJECT/"scripts"))
 import corrida_v2 as corrida  # noqa: E402
+import procedencia  # noqa: E402
 import design_parameters as dp  # noqa: E402
 import especies  # noqa: E402
 import posproceso  # noqa: E402
@@ -178,6 +179,7 @@ def analyze_case(out_dir, case, plan_):
 
 
 def analyze(a):
+    procedencia.require(a.out_dir)  # T9: una sola versión de la simulación
     plan_ = json.loads((Path(a.out_dir)/"p6_plan.json").read_text())
     summary = {case: analyze_case(a.out_dir, case, plan_[case]) for case in CASES}
     for case, r in summary.items():

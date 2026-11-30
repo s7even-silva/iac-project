@@ -26,6 +26,14 @@ El resto de órganos y energías son descriptivos.
 Referencia por defecto: referencias/icrp116_organos_iso_am.csv (material
 suplementario v2 de ICRP 116, fantoma masculino, ISO).
 
+Iones pesados (preparado el 2026-11-29; se corre solo si el equipo decide
+agregar iones, plan_piloto.md, «P0 para iones pesados»): C12, Si28 y Fe56 de
+300, 1000 y 10 000 MeV/n, al final de POINTS (así no cambian las semillas de
+los demás). ICRP 116 no tiene iones: la referencia de su dosis absorbida es
+DDCC (referencias/ddcc_phits_iso_am.csv), con la tolerancia candidata
+organos_p0.ION_TOLERANCE. `run` sin --points no los corre: se piden por
+nombre (--points C12_300 Fe56_1000 ...), con su propio --events.
+
 Validación de Q(L) (P0b, fijada el 2026-11-26): si las corridas tienen filas
 category_Q (binario del 2026-11-26 o posterior), `analyze` compara además el Q
 medio de cada órgano, Q = H/D, con el de DDCC (PHITS,
@@ -48,6 +56,7 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 import organos_p0  # noqa: E402  (agrega scripts/ a sys.path)
+import especies  # noqa: E402
 import procedencia  # noqa: E402
 BASE_SEED = 20261001_50  # solo P0
 MAX_SEEDS = 50  # semillas por punto: así P0 queda bajo 2026150166, lejos del bloque de P3 (T8)
@@ -57,7 +66,10 @@ SOURCE_R_CM = math.hypot(SHIP_RADIUS_M*100, SHIP_HALF_LENGTH_M*100)+HULL_CM+20.0
 # se fijan con D7 antes de correr.
 POINTS = [("proton", e) for e in (100.0, 300.0, 1000.0, 3000.0, 10000.0)] + \
          [("alpha", e) for e in (100.0, 1000.0, 10000.0)]
-SPECIES = {"proton": "GCR_H", "alpha": "GCR_He"}
+# Iones (ver el docstring): al final, para no cambiar el índice de los puntos de arriba.
+ION_POINTS = [(ion, e) for ion in ("C12", "Si28", "Fe56") for e in (300.0, 1000.0, 10000.0)]
+POINTS += ION_POINTS
+SPECIES = {"proton": "GCR_H", "alpha": "GCR_He", **{ion: especies.IONS[ion]["species"] for ion, _ in ION_POINTS}}
 
 
 def seeds(i, s):
@@ -109,7 +121,8 @@ def run(a):
     if not 1 <= a.seeds <= MAX_SEEDS:
         raise SystemExit(f"--seeds entre 1 y {MAX_SEEDS}")
     for i, (particle, energy) in enumerate(POINTS):
-        if a.points and names[i] not in a.points:
+        chosen = names[i] in a.points if a.points else (particle, energy) not in ION_POINTS  # iones, solo a pedido
+        if not chosen:
             continue  # la semilla depende de i, no del filtro: repartir puntos no las cambia
         for s in range(a.seeds):
             work = a.out_dir/f"{particle}_{energy:g}"/f"seed_{s}"
@@ -188,11 +201,17 @@ def analyze_q(a, pairs, masses, area):
 
 
 def analyze(a):
+    if not a.sin_procedencia:
+        procedencia.require(a.out_dir)  # T9: una sola versión de la simulación
     masses = {r["categoria"]: float(r["masa_kg"])
               for r in csv.DictReader(open(a.out_dir/"organos_p0.masses.tsv"), delimiter="\t")}
     reference = {}
     for r in csv.DictReader(l for l in open(a.reference) if not l.startswith("#")):
         reference[(r["particula"], float(r["energia_mev_por_nucleon"]), r["organo_icrp"])] = float(r["coef_pGy_cm2"])
+    # Iones: ICRP 116 no los tiene; la referencia de la dosis absorbida es DDCC.
+    for r in csv.DictReader(l for l in open(a.ddcc) if not l.startswith("#")):
+        if r["particula"] in especies.IONS:
+            reference[(r["particula"], float(r["energia_mev_por_nucleon"]), r["organo_icrp"])] = float(r["D_pGy_cm2"])
     area = math.pi*SOURCE_R_CM**2
     rows, pairs, dose_rows = [], {}, {}
     for particle, energy in POINTS:
@@ -214,7 +233,9 @@ def analyze(a):
                 d = float(r["mean_J"])/masses[organ]*area*1e12
                 se = float(r["se_mean_J"])/masses[organ]*area*1e12
                 ref = reference.get((particle, energy, organ))
-                tol = organos_p0.TOLERANCE.get(organ) if energy >= organos_p0.MIN_ENERGY_PRIMARY else None
+                ion = particle in especies.IONS
+                tolerances = organos_p0.ION_TOLERANCE if ion else organos_p0.TOLERANCE
+                tol = tolerances.get(organ) if energy >= organos_p0.MIN_ENERGY_PRIMARY else None
                 lo = (d-1.96*se)/ref if ref else None
                 hi = (d+1.96*se)/ref if ref else None
                 reliable = r["vov"] != "inf" and float(r["vov"]) < 0.1
@@ -224,6 +245,7 @@ def analyze(a):
                              "coef_sim_pGy_cm2": d, "se_pGy_cm2": se,
                              "eventos_con_deposito": r["n_nonzero"], "vov": r["vov"],
                              "coef_icrp116_pGy_cm2": ref if ref else "",
+                             "referencia": ("DDCC" if ion else "ICRP 116") if ref else "",
                              "cociente": d/ref if ref else "", "ic95_lo": lo if ref else "",
                              "ic95_hi": hi if ref else "", "tolerancia": tol if tol else "",
                              "veredicto": verdict, "lista_fisica": physics_list})
@@ -259,9 +281,12 @@ def main():
     r.add_argument("--seeds", type=int, default=1)
     r.add_argument("--threads", type=int, default=4)
     r.add_argument("--points", nargs="+", metavar="PARTICULA_ENERGIA",
-                   help="solo estos puntos (p. ej. proton_1000 alpha_100), para repartirlos entre PCs")
+                   help="solo estos puntos (p. ej. proton_1000 alpha_100), para repartirlos entre PCs; "
+                        "los iones (C12_300 ... Fe56_10000) solo así")
     s = sub.add_parser("analyze")
     s.add_argument("--out-dir", type=Path, required=True)
+    s.add_argument("--sin-procedencia", action="store_true",
+                   help="no revisar la procedencia (T9): solo para corridas anteriores al 2026-11-26")
     s.add_argument("--reference", type=Path, default=HERE/"referencias"/"icrp116_organos_iso_am.csv")
     s.add_argument("--ddcc", type=Path, default=HERE/"referencias"/"ddcc_phits_iso_am.csv",
                    help="referencia de la validación de Q(L)")

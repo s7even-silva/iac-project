@@ -34,7 +34,7 @@ los puntos entre PCs. `correr` lee `p5_plan.json`, así que el plan se
 copia a cada PC junto con las sondas. Las corridas usan
 `scripts/corrida_v2.py`, que comprueba los pesos de cada una (ninguna traza
 con otro peso que el de su primario, media 1 dentro de 5 SE, ninguno sobre
-1/alfa) y deja `procedencia.json`.
+1/alfa) y deja `procedencia.json`. Desde el 2026-11-29, `analyze` revisa antes la procedencia de las corridas (T9, `scripts/procedencia.py`: un solo código de simulación, sin binarios sucios ni corridas repetidas), las de P3 y las de P5 juntas.
 
 Qué esperar (prueba en la laptop, `plan_piloto.md`): con el campo de NIAC,
 apuntar en línea recta al fantoma solo funciona desde unos 3 GeV; debajo,
