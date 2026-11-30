@@ -1,6 +1,6 @@
-# OLTARIS Badhwar-O'Neill 2020, Free Space 1AU (fase min); export con Select Specific Ion, Z=3
-# Created on Mon Nov 30 15:26:53 2026
-# Job Name: job_z3_min
+# OLTARIS Badhwar-O'Neill 2020, Free Space 1AU (fase min); export de todos los iones, Z=3
+# Created on Mon Nov 30 16:37:23 2026
+# Job Name: job_min_all
 # Bloque 7 del .dat, isótopo Li7; convertido con oltaris_a_csv.py
 # Unidad de energia: MeV/amu. Unidad de flujo: particles/(MeV/amu * day * cm2) (Boundary Flux)
 # energia_MeV_amu,flujo_diferencial

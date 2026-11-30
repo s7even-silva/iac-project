@@ -10,9 +10,9 @@ Criterios fijados antes de correr:
 (b) GCR_Fe con /gun/energyRangeMeV 900 1100 y un espectro de prueba
     (data/gcr_Z26_solarmin.csv, el de los protones con otro nombre): toda
     energía por nucleón cae en [900, 1100] y no son todas iguales.
-(c) GCR_Fe sin energía fija ni espectro: la corrida aborta con NoSpectrum
-    (no corre iones con energía cero, que es lo que haría SpectrumSampler sin
-    archivo).
+(c) GCR_Fe sin energía fija ni espectro (fase max, que todavía no tiene
+    espectros de iones): la corrida aborta con NoSpectrum (no corre iones
+    con energía cero, que es lo que haría SpectrumSampler sin archivo).
 
 Uso: python3 test_iones.py [--build-dir build] (lo registra ctest como ion_source).
 """
@@ -39,7 +39,7 @@ MACRO = """\
 /run/initialize
 /random/setSeeds 6611 6612
 /gun/species GCR_Fe
-/gun/phase min
+/gun/phase {phase}
 /gun/angularDistribution cosine
 {energy}
 /eventStats/enable true
@@ -57,7 +57,7 @@ def fail(message):
     sys.exit(1)
 
 
-def run(build, work, energy, spectrum=None):
+def run(build, work, energy, spectrum=None, phase="min"):
     """(código de salida, salida) de una corrida; spectrum: CSV que se pone como data/gcr_Z26_solarmin.csv."""
     work.mkdir()
     (work/"ICRPdata").symlink_to(build/"ICRPdata")
@@ -69,7 +69,7 @@ def run(build, work, energy, spectrum=None):
     subprocess.run([sys.executable, str(PROJECT/"scripts"/"write_event_categories.py"),
                     str(work/"event_categories.txt"), "--icrp-data-dir", str(build/"ICRPdata")],
                    check=True, capture_output=True)
-    (work/"t.mac").write_text(MACRO.format(energy=energy, events=EVENTS))
+    (work/"t.mac").write_text(MACRO.format(energy=energy, events=EVENTS, phase=phase))
     proc = subprocess.run([str(build/"ICRP110phantoms"), "t.mac"], cwd=work, capture_output=True, text=True)
     return proc.returncode, proc.stdout+proc.stderr
 
@@ -113,7 +113,9 @@ def main():
         if not per_nucleon or not all(900 <= e <= 1100 for e in per_nucleon) or len(set(per_nucleon)) < 2:
             fail(f"(b) energías por nucleón fuera de [900, 1100] o todas iguales: {per_nucleon[:5]}")
 
-        code, out = run(build, tmp/"sin_espectro", "")
+        if (build/"data"/"gcr_Z26_solarmax.csv").exists():
+            fail("(c) ya hay espectro de Fe para la fase max: elegir otra especie o fase para este caso")
+        code, out = run(build, tmp/"sin_espectro", "", phase="max")
         if "NoSpectrum" not in out:
             fail("(c) sin espectro ni energía fija, la corrida no abortó con NoSpectrum")
     print(f"OK ion_source: {len(energies)} eventos de Fe56 a 56 GeV con depósito; {len(per_nucleon)} en "

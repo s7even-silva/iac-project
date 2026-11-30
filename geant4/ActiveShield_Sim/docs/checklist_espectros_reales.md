@@ -39,8 +39,10 @@ de la corrida cae en el índice = Z del ion pedido con "Select Specific Ion"
 > 5). Los `.dat` completos de H y He no se guardaron, así que no se puede
 > revisar. El He del CSV es físicamente plausible como alfa: a 1 GeV/n, el
 > flujo de He es 0.09 veces el de H (el de deuterio sería unas 0.03 veces).
-> Se confirma al volver a exportar H y He con la dosis equivalente
-> (sección «Iones de Z = 3 a 28»).
+> **Confirmado (2026-11-30):** en el export nuevo, el He está en el bloque
+> «alpha», y `gcr_alpha_solarmin.csv` coincide cifra por cifra con él (y
+> `gcr_proton_solarmin.csv` con «proton»). La nota de abajo sobre el
+> bloque 2 estaba mal; los datos siempre fueron los del alfa.
 
 - [x] GCR Model: **Badhwar-O'Neill 2020**.
 - [x] **"Select Specific Ion"** marcado — una corrida para **H** (Z=1, dato real en índice 1 "proton") y otra para **He** (Z=2, dato real en índice 2 — la plantilla lo etiqueta "deuteron" pero es Helio real, ver nota de índice-por-Z arriba).
@@ -140,7 +142,7 @@ Pendiente aún:
 
 ---
 
-## Iones de Z = 3 a 28 (tarea 3 de la hoja de ruta, en curso: Z = 3 hecho el 2026-11-30)
+## Iones de Z = 3 a 28 (tarea 3 de la hoja de ruta; mínimo solar hecho el 2026-11-30)
 
 Para saber cuánto pesan los iones pesados en la dosis
 (`docs/bitacora/hoja_de_ruta.md`, tarea 3) faltan sus espectros de BON2020.
@@ -186,11 +188,24 @@ El resto está listo: los coeficientes de DDCC, el plegado
    varios, los lista y no escribe nada: pasa si se exportó sin «Select
    Specific Ion».
 
-   **Z = 3, hecho (2026-11-30):** `gcr_Z3_solarmin.csv` (Li7). Da 1.5 µSv/día
-   con Q(L) (0.2% del total de H + He + Li). La dosis puntual de OLTARIS es
-   0.97 µSv/día y casi no cambia con el espesor (de 0 a 50 g/cm² de aluminio
-   queda en 0.97–1.18). Es menor que la nuestra porque nuestra cifra incluye
-   las secundarias que el ion produce dentro del cuerpo.
+   **Hecho para el mínimo solar (2026-11-30).** El usuario exportó cada ion
+por separado (Z = 1–22 y 24–27; OLTARIS no ofrece V, Z = 23) y uno con
+todos los iones juntos (sin «Select Specific Ion»). Los individuales
+coinciden cifra por cifra con los bloques del export de todos, así que
+los CSV `gcr_Z<Z>_solarmin.csv` (Z = 3–28) salen de ese único export, con
+`--todos`, y en el repo se guarda solo él (más el de Li, el primero):
+
+   ```bash
+   for z in $(seq 3 28); do python3 scripts/oltaris_a_csv.py \
+       data/sources/oltaris/raw_exports/oltaris_BON2020_todos_solarmin_raw.txt --todos --z $z --fase min \
+       > data/sources/oltaris/gcr_Z${z}_solarmin.csv; done
+   ```
+
+   El export de todos usa un isótopo por Z (V49, Ni58, ...), a veces otro
+   que el de DDCC y el generador (V51, Ni59); como la energía es por
+   nucleón, no cambia el espectro. Resultado en `docs/bitacora/hoja_de_ruta.md`,
+   «Peso de los iones (tarea 3)». Para el máximo solar alcanza un solo
+   export de todos los iones (14–15/01/2023).
 3. `python3 scripts/peso_iones.py` da la tabla por Z y la fracción de Z = 3–28
    en la dosis equivalente efectiva con Q(L), y avisa qué Z faltan.
 

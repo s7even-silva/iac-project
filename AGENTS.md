@@ -261,9 +261,11 @@ Plan vigente: [`docs/bitacora/plan_piloto.md`](docs/bitacora/plan_piloto.md)
   pesados dominan la dosis equivalente detrás de blindajes delgados.
   Decidir antes de congelar la configuración si se agregan iones
   representativos o se restringe el resultado a H + He
-  (`docs/bitacora/comparacion_literatura_2026-10-31.md`). La tarea 3 de la
-  hoja de ruta da el dato y solo espera los espectros de OLTARIS; la fuente
-  de iones y su P0 ya están (2026-11-29).
+  (`docs/bitacora/comparacion_literatura_2026-10-31.md`). **Dato de la
+  tarea 3 (2026-11-30):** en espacio libre, mínimo solar, Z = 3–28 dan el
+  58.6% de la dosis equivalente efectiva con Q(L) (Fe solo, 14.6%); OLTARIS
+  da 66–75% detrás de 5–10 g/cm² de aluminio. La fuente de iones y su P0 ya
+  están (2026-11-29). Detalle en `hoja_de_ruta.md`, «Peso de los iones».
 - **Coordinator: refactor completo pendiente.** No se le agregan funciones
   nuevas (`--event-stats`, ley coseno, imagen Docker nueva) antes de tener
   el mapa final; cuando toque, se rehace en lugar de parchearlo. En el

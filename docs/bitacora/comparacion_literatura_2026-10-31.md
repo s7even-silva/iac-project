@@ -24,7 +24,7 @@ se marcan como tales.
 
 | Aspecto | Práctica en la literatura | Este proyecto | Lectura |
 |---|---|---|---|
-| **Especies de GCR** | Todo el espectro, Z = 1–28 (SR2S, ARSSEM, NASA) | **Solo H y He** | **Desventaja principal.** H y He dominan la dosis absorbida (~85% en SR2S), pero los iones pesados dominan la dosis equivalente detrás de blindajes delgados, y nuestro casco es de 4 g/cm². Con el endpoint de D2 (dosis equivalente efectiva con Q(L)), faltaría gran parte del resultado. |
+| **Especies de GCR** | Todo el espectro, Z = 1–28 (SR2S, ARSSEM, NASA) | **Solo H y He** | **Desventaja principal.** H y He dominan la dosis absorbida (~85% en SR2S), pero los iones pesados dominan la dosis equivalente detrás de blindajes delgados, y nuestro casco es de 4 g/cm². Con el endpoint de D2 (dosis equivalente efectiva con Q(L)), faltaría gran parte del resultado. **Medido (2026-11-30, `hoja_de_ruta.md`, tarea 3):** en espacio libre, Z = 3–28 son el 58.6% de esa magnitud. |
 | SEP | Eventos históricos; NASA diseña con octubre de 1989 | Octubre de 1989 y febrero de 1956 (OLTARIS) | Alineado: el caso SEP máximo es el SEP de diseño de NASA. |
 | Modelo de GCR | BON (NASA), ISO 15390 | BON2020 | Alineado con el modelo vigente de NASA. |
 | Fantoma | Cilindros o esferas de agua (SR2S, Ambroglini); antropomórficos (Ferrone) | Vóxeles ICRP110, AM y AF, por órgano | **Ventaja:** dosis por órgano y dosis efectiva reales. |

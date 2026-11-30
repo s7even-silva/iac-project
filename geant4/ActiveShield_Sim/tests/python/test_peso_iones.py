@@ -72,6 +72,11 @@ def test_converter_takes_the_only_block_and_checks_its_z():
     with pytest.raises(ValueError, match=r"bloques con datos: 6 \(Li6\), 7 \(Li7\)"):
         oltaris_a_csv.convert(raw_export({6, 7}), 3, "min")
     assert [oltaris_a_csv.z_of(n) for n in ("alpha", "deuteron", "Fe56", "Ni58")] == [2, 1, 26, 28]
+    # Export de todos los iones: se toma el bloque del Z pedido.
+    both = oltaris_a_csv.convert(raw_export({7, 49}), 23, "min", all_ions=True)
+    assert "isótopo V49" in both and "export de todos los iones" in both
+    with pytest.raises(ValueError, match="de un isótopo de Z = 26"):
+        oltaris_a_csv.convert(raw_export({7, 49}), 26, "min", all_ions=True)
 
 
 def test_ion_tables_agree():

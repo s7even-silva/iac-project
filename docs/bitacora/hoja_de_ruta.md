@@ -25,7 +25,7 @@ necesitan.
 |---|---|---|---|---|
 | 1 | Scorer v2, parte R2: dosis equivalente con Q(L) y espectro de LET por órgano | El resultado principal (D2); validar Q(L) en P0b y el SE de la dosis equivalente en P2a | Laptop | Hecho (2026-11-26): `EventStatsRunAction.cc`, test T13; P2 evalúa D y H por separado |
 | 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Hecho (2026-11-26): `referencias/ddcc_phits_iso_am.csv`, criterio Q̄ = H/D dentro de ±10% (`plan_piloto.md`, P0b); el resultado sale de las corridas de P0b. El P0 de iones pesados quedó preparado el 2026-11-29 (tarea 11) |
-| 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Listo salvo los espectros (2026-11-29): coeficientes ISO de DDCC para Z = 1–28 (`referencias/ddcc_phits_iso_efectiva.csv`), plegado (`scripts/peso_iones.py`) y conversor de los exports (`scripts/oltaris_a_csv.py`), con tests. Con H y He solos da 627 µSv/día con Q(L) en el mínimo solar (406 en el máximo). Z = 3 exportado y convertido el 2026-11-30 (Li7: 0.2% del total). Faltan Z = 4–28 y, de nuevo, H y He con la dosis equivalente marcada (`checklist_espectros_reales.md`, «Iones de Z = 3 a 28»); después es un comando |
+| 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Hecho para el mínimo solar (2026-11-30): **Z = 3–28 dan el 58.6% de la dosis equivalente efectiva con Q(L)** en espacio libre (1513 µSv/día en total; Fe solo, 14.6%; O, 7.5%; Si, 6.3%; Mg, 5.3%), y el 40.7% de la dosis efectiva con w_R. Detalle y control con OLTARIS en «Peso de los iones (tarea 3)», abajo. Falta el máximo solar (opcional) |
 | 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Hecho (2026-11-26), con R3/R4. La energía sale de los pasos (no de la malla). La procedencia se exige al analizar desde el 2026-11-29 (T9, tarea 8); falta en un coordinator, si se usa |
 | 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Hecho (2026-11-26): `scripts/posproceso.py`, `tejidos.py` (E como categoría del scorer), `especies.py`; tests en `tests/python/test_posproceso.py` |
 | 6 | Scripts de P3, P4 y P6 con diseño fijado antes de correr y test sintético (el diseño de P3 en el plan es de la v1) | Correr esos pilotos apenas aprueben P1 y P2 | Laptop | Hecho (2026-11-26): `tests/p3_costo/`, `tests/p4_grilla/`, `tests/p6_eta/`, con `scripts/corrida_v2.py` común; diseños en `plan_piloto.md` |
@@ -68,7 +68,8 @@ necesitan.
 - Cómo cerrar P0 (helio de 10 GeV/n, +20% con cualquier lista).
 - Iones pesados: grilla en Z (simular algunos Z e interpolar, validado
   como la grilla de energías) o restringir el resultado a H + He. La tarea 3
-  da el dato para decidir. Si se agregan: aprobar la tolerancia candidata del
+  dio el dato (2026-11-30): en espacio libre, Z = 3–28 son el 58.6% de la
+  dosis equivalente efectiva con Q(L) («Peso de los iones», abajo). Si se agregan: aprobar la tolerancia candidata del
   P0 para iones (la de D7) antes de correrlo.
 - D6 (posiciones): sin D6 no se pueden reutilizar corridas fuera del eje.
 - D1 (ley coseno): de hecho ya se usa en todo; propuesta para aprobar en
@@ -79,6 +80,48 @@ necesitan.
   tabula «Breast» = Breast-a + Breast-g (tejido adiposo y glandular, su Tabla
   4.2, tomada de ICRP 110), así que E pasó a usar ese blanco, como P0 y como
   la E de ICRP 116. Volver al glandular solo es una línea de `tejidos.py`.
+
+## Peso de los iones (tarea 3, 2026-11-30)
+
+Espectros: BON2020 en OLTARIS, mínimo solar (31/12/2019 – 01/01/2020), un
+export con todos los iones (`raw_exports/oltaris_BON2020_todos_solarmin_*`).
+Los exports de un solo ion (Z = 1–22 y 24–27) coincidieron cifra por cifra
+con sus bloques; V (Z = 23) no está en la lista de iones de OLTARIS y sale
+del export de todos. Coeficientes: DDCC, ISO, promedio de los fantomas de
+ICRP 110. Cálculo: `python3 geant4/ActiveShield_Sim/scripts/peso_iones.py --fases min`.
+
+| Z | µSv/día con Q(L) | Fracción |
+|---|---|---|
+| 1 (H) | 463.7 | 30.6% |
+| 2 (He) | 163.4 | 10.8% |
+| 26 (Fe) | 221.2 | 14.6% |
+| 8 (O) | 114.2 | 7.5% |
+| 14 (Si) | 95.4 | 6.3% |
+| 12 (Mg) | 80.8 | 5.3% |
+| 6 (C) | 43.9 | 2.9% |
+| Resto de Z = 3–28 | 330.5 | 21.9% |
+| **Total** | **1513.1** | |
+
+- **Z = 3–28: 58.6%** de la dosis equivalente efectiva con Q(L) (el
+  resultado principal de D2) y 40.7% de la dosis efectiva con w_R. Las
+  colas fuera de DDCC (debajo de 1 MeV/n y arriba de 100 GeV/n) pesan
+  menos de 0.2% en cada Z.
+- **Control con OLTARIS (HZETRN, dosis equivalente con Q de ICRP 60 en un
+  punto de tejido, otro código y otra magnitud):** los iones de Z ≥ 3 dan
+  el 90% en la superficie, el 75% detrás de 5 g/cm² de aluminio y el 66%
+  detrás de 10. Lo nuestro (58.6%) es un promedio sobre los órganos, que
+  están a varios g/cm² de profundidad dentro del cuerpo: el orden es el
+  esperado. En los dos cálculos, el Fe es el ion más importante.
+- **Lo que no dice:** es espacio libre. Dentro de la nave, el casco
+  (~4 g/cm²) fragmenta los iones y baja su peso, pero según el control de
+  OLTARIS siguen siendo más de la mitad detrás de 5–10 g/cm². Con solo
+  H + He, el resultado principal dejaría afuera la mayor parte de la dosis
+  equivalente.
+- **Para decidir (equipo):** agregar iones (la fuente y su P0 ya están,
+  tarea 11) o restringir el resultado a H + He y declararlo. Si se
+  agregan, una grilla en Z: con Fe, O, Si, Mg y C se cubre el 37% de los
+  58.6%, y el resto se puede interpolar en Z y validar como la grilla de
+  energías.
 
 ## Referencia DDCC (encontrada el 2026-11-26)
 
