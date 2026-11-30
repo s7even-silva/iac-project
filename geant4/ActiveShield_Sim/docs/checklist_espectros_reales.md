@@ -31,6 +31,17 @@ export siempre trae la plantilla genérica de 59 especies, pero el dato real
 de la corrida cae en el índice = Z del ion pedido con "Select Specific Ion"
 — confirmado con captura de pantalla del selector "Select Nucleus [Z]"):
 
+> **Corrección (2026-11-30):** la regla «índice = Z» no es general. En el
+> export completo de Li (Z = 3) el dato está en el bloque 7, cuya etiqueta
+> es «Li7»: OLTARIS pone el espectro en el bloque del isótopo, con su
+> etiqueta correcta. Para H coincide (bloque 1, «proton»). Para He, la nota
+> de abajo dice bloque 2 («deuteron»); lo esperable sería «alpha» (bloque
+> 5). Los `.dat` completos de H y He no se guardaron, así que no se puede
+> revisar. El He del CSV es físicamente plausible como alfa: a 1 GeV/n, el
+> flujo de He es 0.09 veces el de H (el de deuterio sería unas 0.03 veces).
+> Se confirma al volver a exportar H y He con la dosis equivalente
+> (sección «Iones de Z = 3 a 28»).
+
 - [x] GCR Model: **Badhwar-O'Neill 2020**.
 - [x] **"Select Specific Ion"** marcado — una corrida para **H** (Z=1, dato real en índice 1 "proton") y otra para **He** (Z=2, dato real en índice 2 — la plantilla lo etiqueta "deuteron" pero es Helio real, ver nota de índice-por-Z arriba).
 - [x] Defined by: **Date** (no "Historical Solar Min/Max").
@@ -129,7 +140,7 @@ Pendiente aún:
 
 ---
 
-## Iones de Z = 3 a 28 (tarea 3 de la hoja de ruta, pendiente)
+## Iones de Z = 3 a 28 (tarea 3 de la hoja de ruta, en curso: Z = 3 hecho el 2026-11-30)
 
 Para saber cuánto pesan los iones pesados en la dosis
 (`docs/bitacora/hoja_de_ruta.md`, tarea 3) faltan sus espectros de BON2020.
@@ -143,13 +154,26 @@ El resto está listo: los coeficientes de DDCC, el plegado
 - **Mínimo solar primero:** 31/12/2019 – 01/01/2020 (la fase de dosis más
   alta). El máximo (14–15/01/2023) se puede dejar para después: el
   resultado de la tarea sale por fase.
-- Mission duration: 1 día; «Save external differential flux» = Sí; ninguna
-  Response Function y la geometría mínima, como antes.
-- Z = 3 (Li) a 28 (Ni): 26 exports por fase.
+- Mission duration: 1 día; «Save external differential flux» = Sí;
+  geometría «Thk Distrib», «zero sphere», como antes.
+- Response Functions: solo **Dose Equivalent** con factor de calidad
+  **ICRP 60** (2026-11-30): da la dosis equivalente con Q(L) en un punto de
+  tejido sin cuerpo (HZETRN), un control independiente del orden de los Z.
+  No es comparable en valor absoluto con lo nuestro (promedio en órganos,
+  con el cuerpo). Las demás, sin marcar.
+- Nombre del proyecto con su Z (`bon2020_z3_min` …), para no repetir la
+  confusión del «Job Name» de H y He.
+- Z = 3 (Li) a 28 (Ni): 26 exports por fase, más H y He de nuevo con la
+  dosis equivalente marcada (el total de la dosis puntual y la confirmación
+  del bloque de He, arriba).
 
 **Cómo guardarlos:**
-1. El `.dat` completo (sin recortar) en
-   `data/sources/oltaris/raw_exports/oltaris_BON2020_Z<Z>_solar<fase>_raw.txt`.
+1. El Boundary Flux (`hi_flux.dat`, completo, sin recortar) en
+   `data/sources/oltaris/raw_exports/oltaris_BON2020_Z<Z>_solar<fase>_raw.txt`,
+   y el zip de todas las tablas (dosis equivalente frente a la profundidad
+   en aluminio, total y por partícula) en
+   `raw_exports/oltaris_BON2020_Z<Z>_solar<fase>_tablas.zip`. Z sin ceros
+   a la izquierda (`Z3`, `Z26`), como los CSV.
 2. Convertirlo, desde `geant4/ActiveShield_Sim`:
 
    ```bash
@@ -157,10 +181,16 @@ El resto está listo: los coeficientes de DDCC, el plegado
        --z 26 --fase min > data/sources/oltaris/gcr_Z26_solarmin.csv
    ```
 
-   El conversor exige que el único bloque con datos sea el de índice Z
-   (como con H y He). Si el export trae varios, los lista y no escribe nada.
-   Pasa si se exportó sin «Select Specific Ion», una disposición que no está
-   verificada.
+   El conversor exige un solo bloque con datos, de un isótopo de ese Z (con
+   Li: el bloque 7, «Li7»), y anota el isótopo en el CSV. Si el export trae
+   varios, los lista y no escribe nada: pasa si se exportó sin «Select
+   Specific Ion».
+
+   **Z = 3, hecho (2026-11-30):** `gcr_Z3_solarmin.csv` (Li7). Da 1.5 µSv/día
+   con Q(L) (0.2% del total de H + He + Li). La dosis puntual de OLTARIS es
+   0.97 µSv/día y casi no cambia con el espesor (de 0 a 50 g/cm² de aluminio
+   queda en 0.97–1.18). Es menor que la nuestra porque nuestra cifra incluye
+   las secundarias que el ion produce dentro del cuerpo.
 3. `python3 scripts/peso_iones.py` da la tabla por Z y la fracción de Z = 3–28
    en la dosis equivalente efectiva con Q(L), y avisa qué Z faltan.
 

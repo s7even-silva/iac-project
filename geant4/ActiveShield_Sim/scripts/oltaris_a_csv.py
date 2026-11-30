@@ -3,13 +3,14 @@
 Ion») al CSV de data/sources/oltaris/ (tarea 3 de la hoja de ruta, iones de
 Z = 3 a 28).
 
-El .dat trae una plantilla de 59 especies y 125 energías (de 0.01 a 10⁶
-MeV/n); con «Select Specific Ion», el espectro del ion cae en el bloque de
-índice Z (0 = neutrón), aunque la etiqueta de ese bloque sea otra (así se
-verificó con H y He, docs/checklist_espectros_reales.md). El script exige
-exactamente un bloque con datos, y que sea el de índice --z: si el export
-trae más (por ejemplo, sin «Select Specific Ion»), los lista y no escribe
-nada, porque esa disposición no está verificada.
+El .dat trae una plantilla de 59 especies (isótopos) y 125 energías (de
+0.01 a 10⁶ MeV/n). Con «Select Specific Ion», el espectro del ion cae en el
+bloque de un isótopo de ese Z, con su etiqueta: en el export de Li del
+2026-11-30, el bloque 7, «Li7». La regla anterior («el bloque de índice Z»,
+deducida de H y He en 2026-09) no vale para Z ≥ 3. El script exige
+exactamente un bloque con datos y que su etiqueta sea de un isótopo de --z;
+si el export trae más (por ejemplo, sin «Select Specific Ion»), los lista y
+no escribe nada.
 
 Uso:
     python3 scripts/oltaris_a_csv.py RAW.dat --z 26 --fase min > data/sources/oltaris/gcr_Z26_solarmin.csv
@@ -21,13 +22,30 @@ from pathlib import Path
 
 N_SPECIES, N_ENERGIES = 59, 125
 NO_DATA = 1e-19  # OLTARIS escribe 0 o 1e-20 donde no hay dato
+SYMBOLS = ("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni").split()  # Z = 1..28
+# Plantilla de isótopos del Boundary Flux de OLTARIS (export de Li, 2026-11-30); la usan los tests.
+TEMPLATE = (
+    "neutron", "proton", "deuteron", "triton", "helion", "alpha", "Li6", "Li7", "Be8", "Be9", "B10", "B11",
+    "C12", "C13", "N14", "N15", "O16", "O17", "F18", "F19", "Ne20", "Ne21", "Ne22", "Na23", "Mg24", "Mg25",
+    "Mg26", "Al27", "Si28", "P29", "S30", "S31", "S32", "Cl33", "Ar34", "Cl35", "Ar36", "K37", "Ar38", "K39",
+    "Ca40", "Ca41", "Ca42", "Sc43", "Ti44", "Ti45", "Ti46", "Ti47", "V48", "V49", "Cr50", "Cr51", "Cr52",
+    "Mn53", "Mn54", "Fe55", "Fe56", "Co57", "Ni58")
+LIGHT = {"neutron": 0, "proton": 1, "deuteron": 1, "triton": 1, "helion": 2, "alpha": 2}
+
+
+def z_of(label):
+    """Z de una etiqueta de la plantilla («Li7», «alpha», ...), o None."""
+    if label in LIGHT:
+        return LIGHT[label]
+    m = re.fullmatch(r"([A-Z][a-z]?)(\d+)", label)
+    return SYMBOLS.index(m[1])+1 if m and m[1] in SYMBOLS else None
 
 
 def sections(text):
     """[(título, [líneas])] de los bloques «... dimensions and data» del .dat."""
     out, current = [], None
     for line in text.splitlines():
-        if line.startswith("C"):
+        if line.startswith("C\t") or line.rstrip() == "C":  # comentario; no «C12 C13 ...» sin sangría
             if "dimensions and data" in line:
                 current = (line, [])
                 out.append(current)
@@ -56,16 +74,17 @@ def parse(text):
 def convert(text, z, phase):
     energies, names, blocks = parse(text)
     with_data = [i for i, b in enumerate(blocks) if max(float(v) for v in b) > NO_DATA]
-    if with_data != [z]:
+    if len(with_data) != 1 or z_of(names[with_data[0]]) != z:
         listed = ", ".join(f"{i} ({names[i]})" for i in with_data) or "ninguno"
-        raise ValueError(f"bloques con datos: {listed}; se esperaba solo el de índice Z = {z}")
+        raise ValueError(f"bloques con datos: {listed}; se esperaba uno solo, de un isótopo de Z = {z}")
+    k = with_data[0]
     header = [l for l in text.splitlines() if l.startswith("C") and ("Created" in l or "Job Name" in l)]
     lines = [f"# OLTARIS Badhwar-O'Neill 2020, Free Space 1AU (fase {phase}); export con Select Specific Ion, Z={z}",
              *[f"# {l[1:].strip()}" for l in header],
-             f"# Bloque de índice {z} del .dat (etiqueta de la plantilla: {names[z]}); oltaris_a_csv.py",
+             f"# Bloque {k} del .dat, isótopo {names[k]}; convertido con oltaris_a_csv.py",
              "# Unidad de energia: MeV/amu. Unidad de flujo: particles/(MeV/amu * day * cm2) (Boundary Flux)",
              "# energia_MeV_amu,flujo_diferencial"]
-    return "\n".join(lines+[f"{e},{f}" for e, f in zip(energies, blocks[z])])+"\n"
+    return "\n".join(lines+[f"{e},{f}" for e, f in zip(energies, blocks[k])])+"\n"
 
 
 def main():

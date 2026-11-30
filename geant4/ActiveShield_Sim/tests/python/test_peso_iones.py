@@ -45,7 +45,7 @@ def test_weights_lists_missing_z_and_fractions_add_up(tmp_path):
 def raw_export(blocks):
     """Un .dat con la disposición documentada: 125 energías, plantilla de 59 especies, 59 bloques de 125."""
     energies, fluxes = energy_bins.load_spectrum(peso_iones.spectrum_file(2, "min"))
-    names = [f"esp{i}" for i in range(59)]
+    names = oltaris_a_csv.TEMPLATE
     data = []
     for i in range(59):
         block = [f"{f:.7E}" for f in fluxes] if i in blocks else ["0.000000E+00"]*125
@@ -59,16 +59,19 @@ def raw_export(blocks):
                       "C\t Boundary Flux array dimensions and data", "     125      59", *data])+"\n"
 
 
-def test_converter_takes_the_block_of_index_z():
-    csv = oltaris_a_csv.convert(raw_export({2}), 2, "min")
+def test_converter_takes_the_only_block_and_checks_its_z():
+    # Como en el export real de Li (2026-11-30): el dato está en el bloque 7, «Li7».
+    csv = oltaris_a_csv.convert(raw_export({7}), 3, "min")
+    assert "isótopo Li7" in csv
     rows = [l.split(",") for l in csv.splitlines() if not l.startswith("#")]
     energies, fluxes = energy_bins.load_spectrum(peso_iones.spectrum_file(2, "min"))
     assert [float(e) for e, _ in rows] == pytest.approx(energies)
     assert [float(f) for _, f in rows] == pytest.approx(fluxes, rel=1e-6)
-    with pytest.raises(ValueError, match="se esperaba solo el de índice Z = 26"):
-        oltaris_a_csv.convert(raw_export({2}), 26, "min")
-    with pytest.raises(ValueError, match="bloques con datos: 2 .*, 6 "):
-        oltaris_a_csv.convert(raw_export({2, 6}), 2, "min")
+    with pytest.raises(ValueError, match="de un isótopo de Z = 26"):
+        oltaris_a_csv.convert(raw_export({7}), 26, "min")
+    with pytest.raises(ValueError, match=r"bloques con datos: 6 \(Li6\), 7 \(Li7\)"):
+        oltaris_a_csv.convert(raw_export({6, 7}), 3, "min")
+    assert [oltaris_a_csv.z_of(n) for n in ("alpha", "deuteron", "Fe56", "Ni58")] == [2, 1, 26, 28]
 
 
 def test_ion_tables_agree():
