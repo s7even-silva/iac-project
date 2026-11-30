@@ -142,7 +142,7 @@ Pendiente aún:
 
 ---
 
-## Iones de Z = 3 a 28 (tarea 3 de la hoja de ruta; mínimo solar hecho el 2026-11-30)
+## Iones de Z = 3 a 28 (tarea 3 de la hoja de ruta; hecha el 2026-11-30)
 
 Para saber cuánto pesan los iones pesados en la dosis
 (`docs/bitacora/hoja_de_ruta.md`, tarea 3) faltan sus espectros de BON2020.
@@ -204,8 +204,10 @@ los CSV `gcr_Z<Z>_solarmin.csv` (Z = 3–28) salen de ese único export, con
    El export de todos usa un isótopo por Z (V49, Ni58, ...), a veces otro
    que el de DDCC y el generador (V51, Ni59); como la energía es por
    nucleón, no cambia el espectro. Resultado en `docs/bitacora/hoja_de_ruta.md`,
-   «Peso de los iones (tarea 3)». Para el máximo solar alcanza un solo
-   export de todos los iones (14–15/01/2023).
+   «Peso de los iones (tarea 3)». **Máximo solar (2026-11-30):** un solo
+   export de todos los iones (14–15/01/2023), convertido igual con
+   `--fase max` a `gcr_Z<Z>_solarmax.csv`; sus H y He coinciden con los CSV
+   de H y He del máximo.
 3. `python3 scripts/peso_iones.py` da la tabla por Z y la fracción de Z = 3–28
    en la dosis equivalente efectiva con Q(L), y avisa qué Z faltan.
 

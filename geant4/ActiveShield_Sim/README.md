@@ -305,10 +305,11 @@ OLTARIS (`data/sources/oltaris/`, copiados a `build/data/` por CMake) con
 - `GCR_Li` … `GCR_Ni` (2026-11-29): iones del GCR de Z = 3 a 28, un isótopo
   por Z (el de DDCC: Li7, Be9, …, Fe56, Co59, Ni59; tabla `kIons` en el
   generador y `IONS` en `scripts/especies.py`). La energía es por nucleón:
-  fija, o del espectro `data/gcr_Z<Z>_solar<fase>.csv` cuando se exporte de
-  OLTARIS. Sin ese archivo, la corrida sin energía fija aborta
-  (`NoSpectrum`). Todavía no están en el barrido (decisión pendiente; la
-  tarea 3 de la hoja de ruta, `scripts/peso_iones.py`, da el dato). Test:
+  fija, o del espectro `data/gcr_Z<Z>_solar<fase>.csv` (BON2020, mínimo y
+  máximo, desde el 2026-11-30). Sin ese archivo, la corrida sin energía fija
+  aborta (`NoSpectrum`). Todavía no están en el barrido (decisión pendiente;
+  según la tarea 3 de la hoja de ruta, en espacio libre dan ~60% de la
+  dosis equivalente efectiva con Q(L)). Test:
   ctest `ion_source`.
 
 Una corrida tiene una sola especie y un solo bin de energía: el scoring

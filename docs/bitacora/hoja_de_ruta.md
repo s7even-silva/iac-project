@@ -25,7 +25,7 @@ necesitan.
 |---|---|---|---|---|
 | 1 | Scorer v2, parte R2: dosis equivalente con Q(L) y espectro de LET por órgano | El resultado principal (D2); validar Q(L) en P0b y el SE de la dosis equivalente en P2a | Laptop | Hecho (2026-11-26): `EventStatsRunAction.cc`, test T13; P2 evalúa D y H por separado |
 | 2 | Referencia DDCC (PHITS) versionada y validación de Q(L) en P0b, con tolerancia fijada antes de correr | Confiar en Q(L); P0 para iones pesados | Laptop | Hecho (2026-11-26): `referencias/ddcc_phits_iso_am.csv`, criterio Q̄ = H/D dentro de ±10% (`plan_piloto.md`, P0b); el resultado sale de las corridas de P0b. El P0 de iones pesados quedó preparado el 2026-11-29 (tarea 11) |
-| 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Hecho para el mínimo solar (2026-11-30): **Z = 3–28 dan el 58.6% de la dosis equivalente efectiva con Q(L)** en espacio libre (1513 µSv/día en total; Fe solo, 14.6%; O, 7.5%; Si, 6.3%; Mg, 5.3%), y el 40.7% de la dosis efectiva con w_R. Detalle y control con OLTARIS en «Peso de los iones (tarea 3)», abajo. Falta el máximo solar (opcional) |
+| 3 | Peso de los iones pesados en la dosis equivalente en espacio libre (espectros BON2020 de Z = 3–28 plegados con DDCC) | La decisión de agregar iones | Exportación de OLTARIS (usuario), cálculo en la laptop | Hecho para el mínimo solar (2026-11-30): **Z = 3–28 dan el 58.6% de la dosis equivalente efectiva con Q(L)** en espacio libre (1513 µSv/día en total; Fe solo, 14.6%; O, 7.5%; Si, 6.3%; Mg, 5.3%), y el 40.7% de la dosis efectiva con w_R. En el máximo solar (2026-11-30): 60.3% de 1022 µSv/día (Fe, 16.2%). Detalle y control con OLTARIS en «Peso de los iones (tarea 3)», abajo |
 | 4 | Resto del scorer v2: R8 (energía dentro de un rango), R9 (procedencia), R10 (fantoma AF); R3/R4 opcionales | P4 (R8), barrido (R9, R10) | Laptop | Hecho (2026-11-26), con R3/R4. La energía sale de los pasos (no de la malla). La procedencia se exige al analizar desde el 2026-11-29 (T9, tarea 8); falta en un coordinator, si se usa |
 | 5 | Post-proceso v2: curva de respuesta y sus pesos (T7), H_T y E con w_T (T11) para AM y AF, η con números aleatorios comunes y método delta; registro de partículas por (Z, A) | P4, P6 y los resultados del barrido | Laptop | Hecho (2026-11-26): `scripts/posproceso.py`, `tejidos.py` (E como categoría del scorer), `especies.py`; tests en `tests/python/test_posproceso.py` |
 | 6 | Scripts de P3, P4 y P6 con diseño fijado antes de correr y test sintético (el diseño de P3 en el plan es de la v1) | Correr esos pilotos apenas aprueben P1 y P2 | Laptop | Hecho (2026-11-26): `tests/p3_costo/`, `tests/p4_grilla/`, `tests/p6_eta/`, con `scripts/corrida_v2.py` común; diseños en `plan_piloto.md` |
@@ -83,33 +83,39 @@ necesitan.
 
 ## Peso de los iones (tarea 3, 2026-11-30)
 
-Espectros: BON2020 en OLTARIS, mínimo solar (31/12/2019 – 01/01/2020), un
-export con todos los iones (`raw_exports/oltaris_BON2020_todos_solarmin_*`).
+Espectros: BON2020 en OLTARIS, un export con todos los iones por fase
+(`raw_exports/oltaris_BON2020_todos_solar<fase>_*`): mínimo solar
+(31/12/2019 – 01/01/2020) y máximo (14–15/01/2023). En cada uno, H y He
+coinciden cifra por cifra con los CSV de H y He del proyecto, lo que
+confirma la fecha.
 Los exports de un solo ion (Z = 1–22 y 24–27) coincidieron cifra por cifra
 con sus bloques; V (Z = 23) no está en la lista de iones de OLTARIS y sale
 del export de todos. Coeficientes: DDCC, ISO, promedio de los fantomas de
-ICRP 110. Cálculo: `python3 geant4/ActiveShield_Sim/scripts/peso_iones.py --fases min`.
+ICRP 110. Cálculo: `python3 geant4/ActiveShield_Sim/scripts/peso_iones.py`.
 
-| Z | µSv/día con Q(L) | Fracción |
-|---|---|---|
-| 1 (H) | 463.7 | 30.6% |
-| 2 (He) | 163.4 | 10.8% |
-| 26 (Fe) | 221.2 | 14.6% |
-| 8 (O) | 114.2 | 7.5% |
-| 14 (Si) | 95.4 | 6.3% |
-| 12 (Mg) | 80.8 | 5.3% |
-| 6 (C) | 43.9 | 2.9% |
-| Resto de Z = 3–28 | 330.5 | 21.9% |
-| **Total** | **1513.1** | |
+| Z | Mínimo: µSv/día con Q(L) | Fracción | Máximo: µSv/día | Fracción |
+|---|---|---|---|---|
+| 1 (H) | 463.7 | 30.6% | 295.5 | 28.9% |
+| 2 (He) | 163.4 | 10.8% | 110.0 | 10.8% |
+| 26 (Fe) | 221.2 | 14.6% | 165.2 | 16.2% |
+| 8 (O) | 114.2 | 7.5% | 69.6 | 6.8% |
+| 14 (Si) | 95.4 | 6.3% | 64.8 | 6.3% |
+| 12 (Mg) | 80.8 | 5.3% | 53.3 | 5.2% |
+| 6 (C) | 43.9 | 2.9% | 26.7 | 2.6% |
+| Resto de Z = 3–28 | 330.5 | 21.9% | 236.8 | 23.2% |
+| **Total** | **1513.1** | | **1021.9** | |
 
-- **Z = 3–28: 58.6%** de la dosis equivalente efectiva con Q(L) (el
-  resultado principal de D2) y 40.7% de la dosis efectiva con w_R. Las
+- **Z = 3–28: 58.6% en el mínimo y 60.3% en el máximo** de la dosis
+  equivalente efectiva con Q(L) (el resultado principal de D2); 40.7% y
+  42.6% de la dosis efectiva con w_R. En el máximo la dosis total baja un
+  tercio, pero los iones pesan algo más: la modulación solar frena más a
+  los protones de baja energía. Las
   colas fuera de DDCC (debajo de 1 MeV/n y arriba de 100 GeV/n) pesan
   menos de 0.2% en cada Z.
 - **Control con OLTARIS (HZETRN, dosis equivalente con Q de ICRP 60 en un
   punto de tejido, otro código y otra magnitud):** los iones de Z ≥ 3 dan
   el 90% en la superficie, el 75% detrás de 5 g/cm² de aluminio y el 66%
-  detrás de 10. Lo nuestro (58.6%) es un promedio sobre los órganos, que
+  detrás de 10 en el mínimo (91%, 76% y 68% en el máximo). Lo nuestro (58.6%) es un promedio sobre los órganos, que
   están a varios g/cm² de profundidad dentro del cuerpo: el orden es el
   esperado. En los dos cálculos, el Fe es el ion más importante.
 - **Lo que no dice:** es espacio libre. Dentro de la nave, el casco
