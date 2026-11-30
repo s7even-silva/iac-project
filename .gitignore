@@ -111,3 +111,7 @@ graphify-out/
 
 # ─── Datos de ICRP con derechos de autor (P0, ICRP 116) ───
 p116jaicrp_*.zip
+
+# Base DDCC de JAEA bajada a mano (.xls crudos); lo que se usa está en
+# geant4/ActiveShield_Sim/tests/p0_normalizacion/referencias/ (extraer_ddcc.py).
+/ddcc/
